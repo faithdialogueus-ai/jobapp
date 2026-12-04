@@ -80,8 +80,14 @@ export function startServer(port: number): Promise<http.Server> {
           area: url.searchParams.get('area') ?? '',
           minScore: Number(url.searchParams.get('minScore') ?? 0) || 0,
           q: url.searchParams.get('q') ?? '',
+          slim: url.searchParams.get('slim') === '1',
+          limit: Math.min(Number(url.searchParams.get('limit') ?? 1500) || 1500, 5000),
         });
         return send(res, 200, { jobs, counts: counts() });
+      }
+      if (jobMatch && req.method === 'GET' && !jobMatch[2]) {
+        const job = getJob(decodeURIComponent(jobMatch[1]));
+        return job ? send(res, 200, { job }) : send(res, 404, { error: 'Job not found' });
       }
       if (jobMatch && req.method === 'PATCH' && !jobMatch[2]) {
         const body = await readJson<{ status?: string; notes?: string; follow_up?: string | null }>(req);

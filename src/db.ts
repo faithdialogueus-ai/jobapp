@@ -107,7 +107,12 @@ export interface JobQuery {
   minScore?: number;
   q?: string;
   limit?: number;
+  /** Leave out the description (the dashboard loads it per job). */
+  slim?: boolean;
 }
+
+const SLIM_COLUMNS = `id, source, company, title, location, area, workplace, url, apply_url, '' AS description, salary, posted_at,
+  first_seen_at, last_seen_at, dedupe_key, keyword_score, ai_score, ai_reason, ai_matches, ai_gaps, status, notes, follow_up, applied_at`;
 
 export function listJobs(q: JobQuery = {}): Job[] {
   const where: string[] = [];
@@ -130,7 +135,7 @@ export function listJobs(q: JobQuery = {}): Job[] {
     const like = `%${q.q.trim()}%`;
     args.push(like, like, like);
   }
-  const sql = `SELECT * FROM jobs ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
+  const sql = `SELECT ${q.slim ? SLIM_COLUMNS : '*'} FROM jobs ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
     ORDER BY CASE area WHEN 'remote' THEN 0 WHEN 'texas' THEN 1 ELSE 2 END,
       COALESCE(ai_score, keyword_score) DESC, COALESCE(posted_at, first_seen_at) DESC LIMIT ?`;
   args.push(q.limit ?? 1500);
