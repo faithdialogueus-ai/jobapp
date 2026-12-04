@@ -92,3 +92,28 @@ test('JSearch: prefer the company\'s own application page over LinkedIn/Indeed',
   }), 'https://boards.greenhouse.io/acme/jobs/9');
   assert.equal(bestApplyLink({ job_apply_link: 'https://www.indeed.com/x', apply_options: [] }), 'https://www.indeed.com/x');
 });
+
+test('JSearch: reads both response shapes and falls back from /search-v2 to /search', async () => {
+  const { jsearchJobs, fetchJSearch } = await import('../src/sources/aggregators.ts');
+  const job = { job_id: 'j1', job_title: 'Senior SDET', employer_name: 'Acme', job_city: 'Plano', job_state: 'TX', job_country: 'US', job_apply_link: 'https://boards.greenhouse.io/acme/jobs/1' };
+  assert.equal(jsearchJobs({ data: [job] }).length, 1);
+  assert.equal(jsearchJobs({ status: 'OK', data: { jobs: [job], cursor: 'x' } }).length, 1);
+  assert.equal(jsearchJobs({ status: 'ERROR' }).length, 0);
+
+  const realFetch = globalThis.fetch;
+  const calls: string[] = [];
+  globalThis.fetch = (async (url: string | URL | Request) => {
+    const u = String(url);
+    calls.push(new URL(u).pathname);
+    if (u.includes('/search-v2')) return new Response('{"message":"Endpoint does not exist"}', { status: 404 });
+    return new Response(JSON.stringify({ data: [job] }), { status: 200, headers: { 'content-type': 'application/json' } });
+  }) as typeof fetch;
+  try {
+    const jobs = await fetchJSearch({ queries: ['SDET in Dallas, TX', 'SDET remote'], datePosted: 'week', minHoursBetweenRuns: 20 }, 'k');
+    assert.equal(jobs.length, 2);
+    assert.equal(jobs[0].company, 'Acme');
+    assert.deepEqual(calls, ['/search-v2', '/search', '/search'], 'remembers the working path');
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});

@@ -102,17 +102,46 @@ export function bestApplyLink(j: Pick<JSearchJob, 'apply_options' | 'job_apply_l
   return j.job_apply_link || opts[0]?.apply_link || '';
 }
 
+/** JSearch moved its job search to /search-v2; older accounts may still have /search. */
+const JSEARCH_PATHS = ['/search-v2', '/search'];
+let jsearchPath: string | null = null;
+
+/** Pulls the job list out of either response shape: { data: [...] } or { data: { jobs: [...] } }. */
+export function jsearchJobs(body: unknown): JSearchJob[] {
+  const d = (body as { data?: unknown })?.data;
+  if (Array.isArray(d)) return d as JSearchJob[];
+  const inner = d as { jobs?: unknown; data?: unknown } | undefined;
+  if (Array.isArray(inner?.jobs)) return inner.jobs as JSearchJob[];
+  if (Array.isArray(inner?.data)) return inner.data as JSearchJob[];
+  return [];
+}
+
+async function jsearchCall(params: URLSearchParams, key: string): Promise<JSearchJob[]> {
+  const headers = { 'x-rapidapi-key': key, 'x-rapidapi-host': 'jsearch.p.rapidapi.com' };
+  const paths = jsearchPath ? [jsearchPath] : JSEARCH_PATHS;
+  let lastError: unknown;
+  for (const path of paths) {
+    try {
+      const body = await fetchJson<unknown>(`https://jsearch.p.rapidapi.com${path}?${params}`, { headers }, 30_000);
+      jsearchPath = path;
+      return jsearchJobs(body);
+    } catch (e) {
+      lastError = e;
+      if ((e as { status?: number }).status !== 404) throw e;
+    }
+  }
+  throw lastError;
+}
+
 export async function fetchJSearch(cfg: SearchConfig['jsearch'], key: string): Promise<RawJob[]> {
   const out: RawJob[] = [];
   let failures = 0;
   let lastError: unknown;
   for (const query of cfg.queries) {
     const params = new URLSearchParams({ query, page: '1', num_pages: '1', country: 'us', date_posted: cfg.datePosted });
+    if (/\bremote\b/i.test(query)) params.set('work_from_home', 'true');
     try {
-      const data = await fetchJson<{ data?: JSearchJob[] }>(`https://jsearch.p.rapidapi.com/search?${params}`, {
-        headers: { 'x-rapidapi-key': key, 'x-rapidapi-host': 'jsearch.p.rapidapi.com' },
-      }, 30_000);
-      for (const j of data.data ?? []) {
+      for (const j of await jsearchCall(params, key)) {
         const place = j.job_location || [j.job_city, j.job_state].filter(Boolean).join(', ');
         const locations = splitLocations(place);
         if (j.job_is_remote) locations.push(`Remote, ${j.job_country || 'US'}`);
@@ -135,8 +164,8 @@ export async function fetchJSearch(cfg: SearchConfig['jsearch'], key: string): P
     } catch (e) {
       failures++;
       lastError = e;
-      // A rejected key fails every query the same way; stop instead of using up requests.
-      if ((e as { status?: number }).status === 401 || (e as { status?: number }).status === 403) break;
+      // A rejected key or a missing endpoint fails every query the same way; stop instead of using up requests.
+      if ([401, 403, 404].includes((e as { status?: number }).status ?? 0)) break;
     }
   }
   if (failures && !out.length) throw lastError;

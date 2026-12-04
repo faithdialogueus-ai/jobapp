@@ -12,8 +12,8 @@ import type { CompanyBoard, RawJob, RunReport, SearchConfig, SourceResult, Sourc
 
 function errorText(e: unknown, what: string): string {
   if (e instanceof HttpError) {
-    if (e.status === 404) return `${what}: not found (404)`;
-    if (e.status === 401 || e.status === 403) return `${what}: key rejected (${e.status}) — check it on the Settings page`;
+    if (e.status === 404) return /JSearch|Adzuna/.test(what) ? `${what}: ${e.message}` : `${what}: not found (404)`;
+    if (e.status === 401 || e.status === 403) return `${what}: key rejected (${e.status}) — check the key on the Settings page and that you subscribed to the free plan (${e.message.slice(0, 160)})`;
     if (e.status === 429) return `${what}: rate limit reached (429) — try again later`;
     return `${what}: ${e.message}`;
   }
