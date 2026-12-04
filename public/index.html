@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Job Search</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">Job Search</div>
+    <nav>
+      <button class="tab active" data-tab="jobs">Jobs</button>
+      <button class="tab" data-tab="profile">My profile</button>
+      <button class="tab" data-tab="settings">Settings</button>
+    </nav>
+  </header>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <main>
+    <!-- JOBS -->
+    <section id="tab-jobs" class="panel">
+      <div class="toolbar">
+        <input id="q" type="search" placeholder="Search title, company, location">
+        <select id="area">
+          <option value="">Remote + DFW</option>
+          <option value="remote">Remote only</option>
+          <option value="dfw">DFW only</option>
+        </select>
+        <select id="status">
+          <option value="active">New + saved</option>
+          <option value="new">New</option>
+          <option value="saved">Saved</option>
+          <option value="applied">Applied</option>
+          <option value="interview">Interview</option>
+          <option value="offer">Offer</option>
+          <option value="rejected">Rejected</option>
+          <option value="skipped">Skipped</option>
+          <option value="all">All</option>
+        </select>
+        <select id="minScore">
+          <option value="0">Any score</option>
+          <option value="40">40+</option>
+          <option value="60">60+</option>
+          <option value="80">80+</option>
+        </select>
+        <button id="run" class="primary">Search now</button>
+      </div>
+      <div id="runline" class="runline"></div>
+      <details id="report" class="report hidden"><summary>Last search report</summary><ul id="reportLines"></ul><div id="nearMisses"></div></details>
+      <div id="profileHint" class="hint hidden"></div>
+      <div id="jobs" class="jobs"></div>
+    </section>
+
+    <!-- PROFILE -->
+    <section id="tab-profile" class="panel hidden">
+      <p class="lead">The assistant fills application forms from these answers. They're saved only on this computer, never in GitHub.</p>
+      <form id="profileForm" autocomplete="off">
+        <fieldset><legend>Contact</legend>
+          <div class="grid">
+            <label>First name *<input name="firstName"></label>
+            <label>Last name *<input name="lastName"></label>
+            <label>Preferred first name<input name="preferredName"></label>
+            <label>Email *<input name="email" type="email"></label>
+            <label>Phone *<input name="phone"></label>
+            <label>Location (as you'd type it)<input name="location" placeholder="Plano, TX"></label>
+            <label>City<input name="city"></label>
+            <label>State<input name="state" placeholder="TX"></label>
+            <label>ZIP<input name="zip"></label>
+            <label>Country<input name="country"></label>
+            <label class="wide">Street address (only if a form requires it)<input name="address"></label>
+          </div>
+        </fieldset>
+        <fieldset><legend>Links</legend>
+          <div class="grid">
+            <label>LinkedIn URL<input name="linkedin"></label>
+            <label>GitHub URL<input name="github"></label>
+            <label>Website / portfolio<input name="website"></label>
+          </div>
+        </fieldset>
+        <fieldset><legend>Work</legend>
+          <div class="grid">
+            <label>Current or most recent company<input name="currentCompany"></label>
+            <label>Current or most recent title<input name="currentTitle"></label>
+            <label>Years of experience<input name="yearsExperience" placeholder="9"></label>
+            <label>Salary expectation<input name="salaryExpectation" placeholder="$140,000"></label>
+            <label>Start date / notice<input name="startDate" placeholder="Immediately"></label>
+            <label>How did you hear about the job?<input name="hearAbout"></label>
+          </div>
+        </fieldset>
+        <fieldset><legend>Standard questions</legend>
+          <div class="grid">
+            <label>Authorized to work in the US?<select name="workAuthorized"><option value=""></option><option>Yes</option><option>No</option></select></label>
+            <label>Need visa sponsorship now or later?<select name="needsSponsorship"><option value=""></option><option>Yes</option><option>No</option></select></label>
+            <label>Willing to relocate?<select name="willingToRelocate"><option value=""></option><option>Yes</option><option>No</option></select></label>
+            <label>OK with hybrid / in-office in DFW?<select name="openToHybrid"><option value=""></option><option>Yes</option><option>No</option></select></label>
+            <label>18 or older?<select name="over18"><option value=""></option><option>Yes</option><option>No</option></select></label>
+            <label>OK with a background check?<select name="backgroundCheckOk"><option value=""></option><option>Yes</option><option>No</option></select></label>
+          </div>
+          <p class="muted">Left blank = the assistant leaves that question for you.</p>
+        </fieldset>
+        <fieldset><legend>Education</legend>
+          <div class="grid">
+            <label>School<input name="school"></label>
+            <label>Degree<input name="degree"></label>
+            <label>Field of study<input name="discipline"></label>
+          </div>
+        </fieldset>
+        <fieldset><legend>Voluntary self-identification (US EEO)</legend>
+          <p class="muted">Optional on every application. "Decline to self-identify" is the default; change it only if you want to answer.</p>
+          <div class="grid">
+            <label>Gender<input name="eeoGender" list="declineList"></label>
+            <label>Race<input name="eeoRace" list="declineList"></label>
+            <label>Hispanic or Latino<input name="eeoHispanic" list="declineList"></label>
+            <label>Veteran status<input name="eeoVeteran" list="declineList"></label>
+            <label>Disability status<input name="eeoDisability" list="declineList"></label>
+            <label>Pronouns<input name="pronouns"></label>
+          </div>
+          <datalist id="declineList"><option value="Decline to self-identify"></option></datalist>
+        </fieldset>
+        <fieldset><legend>Resume</legend>
+          <div class="resumeRow">
+            <span id="resumeName" class="muted">No file yet</span>
+            <label class="filebtn">Choose PDF or Word file<input id="resumeFile" type="file" accept=".pdf,.doc,.docx" hidden></label>
+          </div>
+          <p class="muted">This exact file is attached to applications, so its name is what employers see (e.g. "Firstname Lastname Resume.pdf").</p>
+          <label class="wide">Resume text (paste it here — used for AI match scores and draft answers)<textarea name="resumeText" rows="10"></textarea></label>
+        </fieldset>
+        <fieldset><legend>Saved answers</legend>
+          <p class="muted">For questions you see often. If a question contains the text on the left, the assistant uses your answer. These win over everything above.</p>
+          <div id="saved"></div>
+          <button type="button" id="addSaved">Add a saved answer</button>
+        </fieldset>
+        <div class="actions"><button class="primary" type="submit">Save profile</button><span id="profileMsg" class="muted"></span></div>
+      </form>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="tab-settings" class="panel hidden">
+      <form id="keysForm" autocomplete="off">
+        <fieldset><legend>Keys</legend>
+          <p class="muted">Saved to the <code>.env</code> file in the app folder on this computer. Leave a box empty to keep the current key.</p>
+          <label>JSearch key <span class="keystate" data-key="JSEARCH_KEY"></span>
+            <input name="JSEARCH_KEY" type="password" placeholder="From RapidAPI → JSearch">
+            <small>LinkedIn, Indeed, Glassdoor and more through Google for Jobs. Free plan; the app runs it at most once a day. <a href="https://rapidapi.com/letscrape-6bRBa3QguO5/api/jsearch" target="_blank" rel="noopener">Get a key</a></small></label>
+          <label>Adzuna App ID <span class="keystate" data-key="ADZUNA_APP_ID"></span><input name="ADZUNA_APP_ID" type="password"></label>
+          <label>Adzuna App Key <span class="keystate" data-key="ADZUNA_APP_KEY"></span><input name="ADZUNA_APP_KEY" type="password">
+            <small>More job sites, free. <a href="https://developer.adzuna.com" target="_blank" rel="noopener">Get a key</a></small></label>
+          <label>Claude API key <span class="keystate" data-key="ANTHROPIC_API_KEY"></span><input name="ANTHROPIC_API_KEY" type="password">
+            <small>AI match scores and draft answers to open questions. Billed separately from a Claude subscription. <a href="https://platform.claude.com" target="_blank" rel="noopener">Get a key</a></small></label>
+          <div class="actions"><button class="primary" type="submit">Save keys</button><span id="keysMsg" class="muted"></span></div>
+        </fieldset>
+      </form>
+      <fieldset><legend>Search settings</legend>
+        <p class="muted">Edit <code>config/search.json</code> in the app folder to change these, then restart the app.</p>
+        <div id="cfg"></div>
+      </fieldset>
+      <fieldset><legend>How applying works</legend>
+        <ul class="plain">
+          <li>"Fill application" opens the form in a separate browser window and fills it from My profile.</li>
+          <li>Green = from your profile, yellow = AI draft to read, red = yours to fill. Consent boxes, signatures and "who referred you" are always left to you.</li>
+          <li>The assistant never clicks Submit. You check the form and submit it yourself; the app then marks the job "applied".</li>
+          <li>LinkedIn and Indeed pages open in your normal browser and aren't filled, because those sites forbid automation.</li>
+          <li>If a CAPTCHA appears, solve it yourself.</li>
+        </ul>
+        <p class="muted" id="dataDir"></p>
+      </fieldset>
+    </section>
+  </main>
+
+  <template id="jobTpl">
+    <article class="job">
+      <div class="score"></div>
+      <div class="main">
+        <div class="titleRow"><a class="title" target="_blank" rel="noopener"></a></div>
+        <div class="meta"></div>
+        <div class="ai muted"></div>
+        <div class="controls">
+          <button class="apply primary">Fill application</button>
+          <select class="statusSel"></select>
+          <label class="fu">Follow up <input type="date" class="followUp"></label>
+          <details class="notesBox"><summary>Notes</summary><textarea class="notes" rows="3"></textarea></details>
+        </div>
+      </div>
+    </article>
+  </template>
+  <script src="/app.js"></script>
+</body>
+</html>

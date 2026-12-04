@@ -1,0 +1,60 @@
+{
+  "titles": {
+    "include": [
+      "sdet", "software development engineer in test", "software engineer in test", "engineer in test",
+      "software engineer test", "qa automation", "quality assurance automation", "test automation",
+      "automation test", "automation qa", "qa engineer", "quality assurance engineer", "quality engineer",
+      "quality engineering", "qe engineer", "test engineer", "automation engineer", "qa lead", "test lead",
+      "qa analyst", "quality assurance analyst", "qa architect", "test architect", "quality assurance lead",
+      "qa specialist", "software tester", "automation tester", "performance test", "test developer",
+      "quality automation"
+    ],
+    "exclude": [
+      "intern", "internship", "co-op", "apprentice", "hardware", "electrical", "mechanical", "manufacturing",
+      "industrial", "controls", "plc", "marketing", "network automation", "rpa", "robotic process",
+      "salesforce admin", "director", "vice president", "supplier quality", "inspector", "food safety",
+      "clinical", "laboratory", "chemist", "construction", "civil", "warehouse", "process engineer",
+      "technician", "asic", "fpga", "silicon", "battery", "firmware", "data quality", "aerospace", "avionics"
+    ]
+  },
+  "locations": {
+    "dfwCities": [
+      "dallas", "plano", "frisco", "irving", "richardson", "addison", "allen", "mckinney", "carrollton",
+      "lewisville", "fort worth", "arlington", "grapevine", "coppell", "southlake", "las colinas", "denton",
+      "garland", "mesquite", "grand prairie", "westlake", "roanoke", "farmers branch", "prosper", "the colony",
+      "rockwall", "wylie", "flower mound", "keller", "dfw"
+    ],
+    "allowRemote": true,
+    "allowHybrid": true,
+    "allowOnsite": true
+  },
+  "maxAgeDays": 30,
+  "skills": {
+    "playwright": 8, "selenium": 6, "typescript": 6, "javascript": 4, "java": 5, "cucumber": 4, "bdd": 3,
+    "junit": 3, "testng": 3, "jenkins": 3, "azure devops": 4, "github actions": 2, "ci/cd": 3,
+    "api testing": 4, "rest assured": 3, "postman": 2, "cypress": 3, "appium": 2, "sql": 2, "docker": 1,
+    "aws": 1, "performance testing": 2, "jmeter": 2, "k6": 2, "healthcare": 3, "benefits": 2,
+    "financial services": 2, "copilot": 2, "ai": 1
+  },
+  "adzuna": {
+    "queries": ["SDET", "QA automation engineer", "software engineer in test", "test automation engineer"],
+    "where": "Dallas, TX",
+    "distanceMiles": 40,
+    "remoteQueries": ["remote SDET", "remote QA automation engineer"],
+    "maxDaysOld": 14
+  },
+  "jsearch": {
+    "queries": ["SDET in Dallas, TX", "QA automation engineer in Dallas, TX", "SDET remote", "QA automation engineer remote"],
+    "datePosted": "week",
+    "minHoursBetweenRuns": 20
+  },
+  "ai": {
+    "scoreModel": "claude-haiku-5-5",
+    "draftModel": "claude-sonnet-5-5",
+    "maxJobsScoredPerRun": 40
+  },
+  "dailyRunTime": "07:00",
+  "notifyMinScore": 85,
+  "port": 4300,
+  "browser": "auto"
+}

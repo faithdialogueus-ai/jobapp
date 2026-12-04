@@ -1,0 +1,26 @@
+{
+  "name": "jobapp",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Personal job search app: collects Dallas-area and remote SDET/QA jobs, scores them against your resume, and fills in application forms for you to review and submit.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning --import tsx src/cli.ts serve",
+    "search": "node --disable-warning=ExperimentalWarning --import tsx src/cli.ts search",
+    "check-companies": "node --disable-warning=ExperimentalWarning --import tsx src/cli.ts check-companies",
+    "setup-browser": "playwright install chromium",
+    "typecheck": "tsc --noEmit",
+    "test": "node --disable-warning=ExperimentalWarning --import tsx --test \"test/**/*.test.ts\""
+  },
+  "dependencies": {
+    "playwright": "^1.65.2",
+    "tsx": "^4.23.15"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^7.0.2"
+  }
+}

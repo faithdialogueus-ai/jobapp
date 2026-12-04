@@ -1,0 +1,144 @@
+import { fetchJson, htmlToText } from '../util.ts';
+import type { RawJob, SearchConfig } from '../types.ts';
+import { splitLocations } from './boards.ts';
+
+/* ---------- Adzuna: https://developer.adzuna.com/docs/search ---------- */
+
+interface AdzunaJob {
+  id: string;
+  title: string;
+  description?: string;
+  created?: string;
+  redirect_url: string;
+  company?: { display_name?: string };
+  location?: { display_name?: string };
+  salary_min?: number;
+  salary_max?: number;
+}
+
+export async function fetchAdzuna(cfg: SearchConfig['adzuna'], appId: string, appKey: string): Promise<RawJob[]> {
+  const searches: { what: string; where?: string }[] = [
+    ...cfg.queries.map((what) => ({ what, where: cfg.where })),
+    ...cfg.remoteQueries.map((what) => ({ what })),
+  ];
+  const out: RawJob[] = [];
+  for (const s of searches) {
+    const params = new URLSearchParams({
+      app_id: appId,
+      app_key: appKey,
+      what: s.what,
+      results_per_page: '50',
+      max_days_old: String(cfg.maxDaysOld),
+      sort_by: 'date',
+    });
+    if (s.where) {
+      params.set('where', s.where);
+      params.set('distance', String(Math.round(cfg.distanceMiles * 1.609)));
+    }
+    const data = await fetchJson<{ results?: AdzunaJob[] }>(`https://api.adzuna.com/v1/api/jobs/us/search/1?${params}`);
+    for (const j of data.results ?? []) {
+      const text = htmlToText(j.description ?? '');
+      const remote = /\bremote\b|work from home/i.test(`${j.title} ${text}`);
+      out.push({
+        source: 'adzuna',
+        externalId: String(j.id),
+        company: j.company?.display_name ?? 'Unknown company',
+        title: htmlToText(j.title ?? ''),
+        locations: [j.location?.display_name ?? '', ...(remote && !s.where ? ['Remote, US'] : [])].filter(Boolean),
+        workplaceHint: remote ? 'remote' : undefined,
+        countryHint: 'US',
+        url: j.redirect_url,
+        applyUrl: j.redirect_url,
+        description: text,
+        salary: j.salary_min ? `$${Math.round(j.salary_min).toLocaleString()}–$${Math.round(j.salary_max ?? j.salary_min).toLocaleString()}` : undefined,
+        postedAt: j.created,
+      });
+    }
+  }
+  return out;
+}
+
+/* ---------- JSearch (Google for Jobs) via RapidAPI ---------- */
+
+interface JSearchJob {
+  job_id: string;
+  employer_name?: string;
+  job_title: string;
+  job_apply_link?: string;
+  apply_options?: { publisher?: string; apply_link?: string; is_direct?: boolean }[];
+  job_description?: string;
+  job_is_remote?: boolean;
+  job_city?: string;
+  job_state?: string;
+  job_country?: string;
+  job_location?: string;
+  job_posted_at_datetime_utc?: string;
+  job_min_salary?: number | null;
+  job_max_salary?: number | null;
+  job_salary_period?: string | null;
+  job_google_link?: string;
+}
+
+/** Sites where the app never fills forms for you (their terms forbid automation). */
+export const NO_AUTOFILL_HOSTS = /(^|\.)(linkedin\.com|indeed\.com|glassdoor\.com|ziprecruiter\.com|monster\.com|simplyhired\.com|dice\.com|careerbuilder\.com|talent\.com|jooble\.org|lensa\.com|jobgether\.com|builtin\.com|wellfound\.com)$/i;
+
+export function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname.toLowerCase();
+  } catch {
+    return '';
+  }
+}
+
+/** Picks the company's own application page when Google lists one, so the assistant can fill it. */
+export function bestApplyLink(j: Pick<JSearchJob, 'apply_options' | 'job_apply_link'>): string {
+  const opts = (j.apply_options ?? []).filter((o) => o.apply_link);
+  const own = opts.find((o) => o.is_direct && !NO_AUTOFILL_HOSTS.test(hostOf(o.apply_link!)));
+  if (own) return own.apply_link!;
+  const ats = opts.find((o) => /greenhouse\.io|lever\.co|ashbyhq\.com|myworkdayjobs\.com|smartrecruiters\.com|icims\.com|jobvite\.com|workable\.com|bamboohr\.com/i.test(o.apply_link!));
+  if (ats) return ats.apply_link!;
+  const notAggregator = opts.find((o) => !NO_AUTOFILL_HOSTS.test(hostOf(o.apply_link!)));
+  if (notAggregator) return notAggregator.apply_link!;
+  return j.job_apply_link || opts[0]?.apply_link || '';
+}
+
+export async function fetchJSearch(cfg: SearchConfig['jsearch'], key: string): Promise<RawJob[]> {
+  const out: RawJob[] = [];
+  let failures = 0;
+  let lastError: unknown;
+  for (const query of cfg.queries) {
+    const params = new URLSearchParams({ query, page: '1', num_pages: '1', country: 'us', date_posted: cfg.datePosted });
+    try {
+      const data = await fetchJson<{ data?: JSearchJob[] }>(`https://jsearch.p.rapidapi.com/search?${params}`, {
+        headers: { 'x-rapidapi-key': key, 'x-rapidapi-host': 'jsearch.p.rapidapi.com' },
+      }, 30_000);
+      for (const j of data.data ?? []) {
+        const place = j.job_location || [j.job_city, j.job_state].filter(Boolean).join(', ');
+        const locations = splitLocations(place);
+        if (j.job_is_remote) locations.push(`Remote, ${j.job_country || 'US'}`);
+        const apply = bestApplyLink(j);
+        out.push({
+          source: 'jsearch',
+          externalId: j.job_id,
+          company: j.employer_name ?? 'Unknown company',
+          title: j.job_title,
+          locations,
+          workplaceHint: j.job_is_remote ? 'remote' : undefined,
+          countryHint: j.job_country,
+          url: j.job_google_link || apply,
+          applyUrl: apply,
+          description: j.job_description ?? '',
+          salary: j.job_min_salary ? `$${Math.round(j.job_min_salary).toLocaleString()}–$${Math.round(j.job_max_salary ?? j.job_min_salary).toLocaleString()}${j.job_salary_period ? ' / ' + j.job_salary_period.toLowerCase() : ''}` : undefined,
+          postedAt: j.job_posted_at_datetime_utc,
+        });
+      }
+    } catch (e) {
+      failures++;
+      lastError = e;
+      // A rejected key fails every query the same way; stop instead of using up requests.
+      if ((e as { status?: number }).status === 401 || (e as { status?: number }).status === 403) break;
+    }
+  }
+  if (failures && !out.length) throw lastError;
+  return out;
+}

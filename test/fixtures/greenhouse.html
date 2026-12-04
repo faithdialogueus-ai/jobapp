@@ -1,0 +1,68 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Senior SDET at Acme (test form)</title>
+<style>
+  .select__menu { border: 1px solid #ccc; }
+  .hidden-file { position: absolute; width: 1px; height: 1px; opacity: 0; }
+</style></head>
+<body>
+<h1>Senior SDET</h1>
+<p>Thank you for your interest in Acme. We build test platforms.</p>
+<form id="application-form" onsubmit="event.preventDefault(); window.__submitted = true; document.body.innerHTML = '<h1>Thank you for applying!</h1><p>Your application has been submitted.</p>';">
+  <div class="field"><label for="first_name" class="label">First Name<span>*</span></label><input id="first_name" name="first_name" type="text" aria-required="true"></div>
+  <div class="field"><label for="last_name" class="label">Last Name<span>*</span></label><input id="last_name" name="last_name" type="text" aria-required="true"></div>
+  <div class="field"><label for="preferred_name" class="label">Preferred First Name</label><input id="preferred_name" type="text"></div>
+  <div class="field"><label for="email" class="label">Email<span>*</span></label><input id="email" type="email" aria-required="true"></div>
+  <div class="field"><label for="phone" class="label">Phone</label><input id="phone" type="tel"></div>
+  <div class="field">
+    <label for="candidate-location" class="label">Location (City)</label>
+    <div class="select__container">
+      <input id="candidate-location" role="combobox" aria-autocomplete="list" aria-expanded="false" type="text">
+      <div id="loc-menu" class="select__menu" role="listbox" style="display:none"></div>
+    </div>
+  </div>
+  <div class="field">
+    <label id="upload-label-resume" for="resume" class="label">Resume/CV<span>*</span></label>
+    <input id="resume" class="hidden-file" type="file" accept=".pdf,.doc,.docx">
+  </div>
+  <div class="field">
+    <label for="cover_letter" class="label">Cover Letter</label>
+    <input id="cover_letter" class="hidden-file" type="file">
+  </div>
+  <div class="field"><label for="question_1" class="label">LinkedIn Profile</label><input id="question_1" type="text"></div>
+  <div class="field"><label for="question_2" class="label">Are you legally authorized to work in the United States?*</label>
+    <select id="question_2"><option value="">Select...</option><option value="1">Yes</option><option value="0">No</option></select></div>
+  <div class="field"><label for="question_3" class="label">Will you now or in the future require sponsorship for employment visa status?*</label>
+    <select id="question_3"><option value="">Select...</option><option value="1">Yes</option><option value="0">No</option></select></div>
+  <div class="field"><label for="question_4" class="label">Why do you want to work at Acme?*</label><textarea id="question_4" maxlength="1000"></textarea></div>
+  <div class="field"><label for="question_5" class="label">How did you hear about this job?</label>
+    <select id="question_5"><option value="">Select...</option><option>LinkedIn</option><option>Company Website</option><option>Referral</option><option>Other</option></select></div>
+  <div class="field"><label for="question_6" class="label">Who referred you?</label><input id="question_6" type="text"></div>
+  <div class="field"><label for="question_7" class="label">What is your desired salary?*</label><input id="question_7" type="text"></div>
+  <fieldset><legend>U.S. Equal Opportunity Employment Information</legend>
+    <label for="gender">Gender</label><select id="gender"><option value="">Please select</option><option value="1">Male</option><option value="2">Female</option><option value="3">Decline To Self Identify</option></select>
+    <label for="veteran_status">Veteran Status</label><select id="veteran_status"><option value="">Please select</option><option value="1">I am not a protected veteran</option><option value="2">I identify as one or more of the classifications of protected veteran</option><option value="3">I don't wish to answer</option></select>
+    <label for="disability_status">Disability Status</label><select id="disability_status"><option value="">Please select</option><option value="1">Yes, I have a disability (or previously had a disability)</option><option value="2">No, I do not have a disability and have not had one in the past</option><option value="3">I do not want to answer</option></select>
+  </fieldset>
+  <div class="field"><input type="checkbox" id="privacy" required><label for="privacy">I agree to the Acme candidate privacy policy*</label></div>
+  <button type="submit" id="submit_app">Submit application</button>
+</form>
+<script>
+  const CITIES = ['Plano, Texas, United States', 'Plano, Illinois, United States', 'Dallas, Texas, United States'];
+  const input = document.getElementById('candidate-location');
+  const menu = document.getElementById('loc-menu');
+  input.addEventListener('input', () => {
+    const q = input.value.toLowerCase().split(',')[0].trim();
+    menu.replaceChildren();
+    if (!q) { menu.style.display = 'none'; return; }
+    for (const c of CITIES.filter((c) => c.toLowerCase().startsWith(q))) {
+      const o = document.createElement('div');
+      o.setAttribute('role', 'option');
+      o.textContent = c;
+      o.addEventListener('click', () => { input.value = c; menu.style.display = 'none'; window.__locationPicked = c; });
+      menu.append(o);
+    }
+    menu.style.display = 'block';
+  });
+  // Enter in any field would submit the form; the assistant must never press it.
+</script>
+</body></html>

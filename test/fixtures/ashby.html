@@ -1,0 +1,18 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Ashby test form</title></head>
+<body>
+<div class="ashby-application-form-container">
+  <div class="_fieldEntry"><label class="_heading" for="_systemfield_name">Name<span>*</span></label><input id="_systemfield_name" type="text" required></div>
+  <div class="_fieldEntry"><label class="_heading" for="_systemfield_email">Email<span>*</span></label><input id="_systemfield_email" type="email" required></div>
+  <div class="_fieldEntry"><label class="_heading" for="_systemfield_resume">Resume<span>*</span></label><input id="_systemfield_resume" type="file" style="display:none"><button type="button">Upload File</button></div>
+  <div class="_fieldEntry"><label class="_heading" for="q_years">How many years of professional experience do you have?</label>
+    <select id="q_years"><option value="">Select</option><option>0-2 years</option><option>3-5 years</option><option>6-9 years</option><option>10+ years</option></select></div>
+  <div class="_fieldEntry">
+    <div class="_heading">Do you now or will you in the future require visa sponsorship?<span>*</span></div>
+    <div class="_yesno"><button type="button" class="_option" onclick="this.classList.add('selected')">Yes</button><button type="button" class="_option" onclick="this.classList.add('selected'); window.__sponsorNo = true">No</button></div>
+  </div>
+  <div class="_fieldEntry"><label class="_heading" for="q_story">Tell us about a test framework you built and what it changed.<span>*</span></label><textarea id="q_story" required></textarea></div>
+  <div class="_fieldEntry"><label class="_heading" for="q_sign">Electronic signature: type your full name<span>*</span></label><input id="q_sign" type="text" required></div>
+  <button type="submit" class="ashby-application-form-submit-button" onclick="window.__submitted = true">Submit Application</button>
+</div>
+</body></html>

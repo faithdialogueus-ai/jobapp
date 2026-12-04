@@ -1,0 +1,10 @@
+# Your private files never go into the repository
+.env
+data/
+profile/*
+!profile/README.md
+node_modules/
+test-results/
+*.log
+.DS_Store
+Thumbs.db
