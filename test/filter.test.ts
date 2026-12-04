@@ -13,54 +13,86 @@ const cfg = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(impo
 const loc = (locations: string[], extra: { workplaceHint?: 'remote' | 'hybrid' | 'onsite'; countryHint?: string } = {}) =>
   classifyLocation({ locations, ...extra }, cfg.locations);
 
-test('titles: SDET/QA roles in, unrelated "automation" and hardware roles out', () => {
+const SW = 'We test web applications and APIs. Write test cases, log defects in JIRA, regression testing in an Agile team.';
+const CALL = 'Monitor customer calls and score agent performance. Coach representatives on call quality.';
+const FACTORY = 'Inspect parts on the production line, maintain ISO 9001 records and run gauge studies for our plant.';
+
+test('titles: software testing titles always in', () => {
   for (const t of ['Senior SDET', 'Software Development Engineer in Test II', 'QA Automation Engineer', 'Sr. Software Engineer, Test',
-    'Senior Quality Engineer', 'Test Automation Lead', 'Automation Engineer (Playwright)', 'Software Engineer in Test - Payments']) {
-    assert.ok(titleMatches(t, cfg.titles), t);
-  }
-  for (const t of ['Marketing Automation Engineer', 'Hardware Test Engineer', 'QA Intern', 'Director of Quality Engineering',
-    'Manufacturing Test Technician', 'Senior Software Engineer', 'Network Automation Engineer', 'Data Quality Engineer']) {
-    assert.ok(!titleMatches(t, cfg.titles), t);
+    'Test Automation Lead', 'Software QA Engineer', 'SQA Analyst', 'Software Tester', 'Playwright Automation Engineer']) {
+    assert.ok(titleMatches(t, cfg.titles, ''), t);
   }
 });
 
-test('locations: DFW cities and remote US pass', () => {
-  assert.equal(loc(['Plano, TX']).area, 'dfw');
-  assert.equal(loc(['Dallas, Texas, United States']).area, 'dfw');
-  assert.equal(loc(['Hybrid - Irving, TX']).workplace, 'hybrid');
+test('titles: general QA/test titles in only when the job is software', () => {
+  for (const t of ['QA Analyst', 'Manual QA Tester', 'QA Engineer', 'Quality Assurance Analyst', 'UAT Tester', 'Test Engineer',
+    'Senior Quality Engineer', 'QA Lead', 'Automation Engineer', 'Test Analyst']) {
+    assert.ok(titleMatches(t, cfg.titles, SW), `${t} (software)`);
+  }
+  assert.ok(!titleMatches('Quality Assurance Specialist', cfg.titles, CALL), 'call-center QA');
+  assert.ok(!titleMatches('Quality Engineer', cfg.titles, FACTORY), 'factory quality engineer');
+  assert.ok(!titleMatches('Test Engineer', cfg.titles, FACTORY), 'hardware test engineer');
+});
+
+test('titles: unrelated roles stay out', () => {
+  for (const t of ['Marketing Automation Engineer', 'Hardware Test Engineer', 'QA Intern', 'Director of Quality Engineering',
+    'Manufacturing Test Technician', 'Senior Software Engineer', 'Network Automation Engineer', 'Penetration Tester', 'QA Nurse']) {
+    assert.ok(!titleMatches(t, cfg.titles, SW), t);
+  }
+});
+
+test('locations: remote (US) group', () => {
   assert.equal(loc(['Remote - US']).area, 'remote');
   assert.equal(loc(['Remote (United States)']).area, 'remote');
   assert.equal(loc(['US-Remote']).area, 'remote');
-  assert.equal(loc(['Anywhere in the US']).area, 'remote');
+  assert.equal(loc(['Anywhere']).area, 'remote');
+  assert.equal(loc(['Remote - Texas']).area, 'remote');
+  assert.equal(loc(['Dallas, TX', 'Remote, US']).area, 'remote', 'remote wins when a job lists both');
 });
 
-test('locations: "United States" alone counts as likely remote (the Mac bug)', () => {
+test('locations: "United States" alone counts as likely remote', () => {
   const v = loc(['United States']);
-  assert.equal(v.ok, true);
   assert.equal(v.area, 'remote');
   assert.equal(v.assumedRemote, true);
 });
 
-test('locations: lists split on semicolons and pipes (the other Mac bug)', () => {
-  assert.deepEqual(splitLocations('New York, NY; Remote - US'), ['New York, NY', 'Remote - US']);
-  assert.equal(loc(splitLocations('San Francisco, CA | Dallas, TX')).area, 'dfw');
-  assert.equal(loc(splitLocations('Toronto, ON; Remote, USA')).area, 'remote');
+test('locations: Texas group', () => {
+  assert.equal(loc(['Plano, TX']).area, 'texas');
+  assert.equal(loc(['Dallas, Texas, United States']).area, 'texas');
+  assert.equal(loc(['Austin, TX']).area, 'texas');
+  assert.equal(loc(['Houston']).area, 'texas');
+  assert.equal(loc(['Hybrid - Irving, TX']).workplace, 'hybrid');
+  assert.equal(loc(splitLocations('San Francisco, CA | Dallas, TX')).area, 'texas');
 });
 
-test('locations: other US cities and non-US remote are dropped', () => {
-  assert.equal(loc(['New York, NY']).ok, false);
-  assert.equal(loc(['Austin, TX']).ok, false);
+test('locations: other US group', () => {
+  assert.equal(loc(['New York, NY']).area, 'us');
+  assert.equal(loc(['San Francisco, CA, United States']).area, 'us');
+  assert.equal(loc(['Seattle']).area, 'us');
+  assert.equal(loc(['Maryland · Washington, DC']).area, 'us');
+  assert.equal(loc(['Springfield'], { countryHint: 'US' }).area, 'us', 'country from the source');
+  assert.equal(loc(splitLocations('Toronto, ON; New York, NY')).area, 'us');
+});
+
+test('locations: outside the US or unclear is dropped', () => {
   assert.equal(loc(['Remote - Canada']).ok, false);
   assert.equal(loc(['Remote, India']).ok, false);
   assert.equal(loc(['Remote - EMEA']).ok, false);
   assert.equal(loc(['Toronto, ON']).ok, false);
+  assert.equal(loc(['Bengaluru']).ok, false);
   assert.equal(loc(['Remote - Latin America']).ok, false);
+  assert.equal(loc(['Springfield']).ok, false, 'no state, no country');
   assert.equal(loc([]).ok, false);
 });
 
 test('locations: source says remote + US even when the text is a city', () => {
   assert.equal(loc(['San Francisco, CA'], { workplaceHint: 'remote', countryHint: 'US' }).area, 'remote');
   assert.equal(loc(['London'], { workplaceHint: 'remote', countryHint: 'GB' }).ok, false);
+});
+
+test('locations: a group can be turned off', () => {
+  const off = { ...cfg.locations, groups: { remote: true, texas: true, otherUS: false } };
+  assert.equal(classifyLocation({ locations: ['New York, NY'] }, off).ok, false);
 });
 
 test('age filter', () => {
@@ -77,7 +109,7 @@ test('dedupe: same job on two sites has the same key', () => {
 
 test('keyword score rewards the core stack and seniority', () => {
   const strong = keywordScore({ title: 'Senior SDET', description: 'Playwright, TypeScript, Java, Selenium, Jenkins, API testing', area: 'remote' }, cfg.skills);
-  const weak = keywordScore({ title: 'QA Analyst', description: 'Manual test cases in Excel', area: 'remote' }, cfg.skills);
+  const weak = keywordScore({ title: 'QA Analyst', description: 'Test cases in Excel', area: 'us' }, cfg.skills);
   assert.ok(strong >= 80, String(strong));
   assert.ok(weak < 40, String(weak));
 });
@@ -115,5 +147,39 @@ test('JSearch: reads both response shapes and falls back from /search-v2 to /sea
     assert.deepEqual(calls, ['/search-v2', '/search', '/search'], 'remembers the working path');
   } finally {
     globalThis.fetch = realFetch;
+  }
+});
+
+test('search: "(Remote)" in the title puts a job in the remote group', async () => {
+  const os = await import('node:os');
+  process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'jobapp-search-'));
+  const boards = await import('../src/sources/boards.ts');
+  const db = await import('../src/db.ts');
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async () => new Response(JSON.stringify({ jobs: [
+    { id: 1, title: 'Senior QA Engineer (Remote)', absolute_url: 'https://x/1', location: { name: 'Dallas, TX' }, content: 'Selenium, API testing, JIRA, regression, Agile', updated_at: new Date().toISOString() },
+    { id: 2, title: 'QA Engineer', absolute_url: 'https://x/2', location: { name: 'Plano, TX' }, content: 'Selenium, API testing, JIRA, regression, Agile', updated_at: new Date().toISOString() },
+    { id: 3, title: 'QA Analyst', absolute_url: 'https://x/3', location: { name: 'Chicago, IL' }, content: 'Test cases, defects, JIRA, SQL, Agile, web applications', updated_at: new Date().toISOString() },
+  ] }), { status: 200, headers: { 'content-type': 'application/json' } })) as typeof fetch;
+  try {
+    const jobs = await boards.fetchGreenhouse({ token: 'acme', name: 'Acme' });
+    assert.equal(jobs.length, 3);
+    const { runSearch } = await import('../src/search.ts');
+    const fsMod = await import('node:fs');
+    const cfgPath = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'config', 'companies.json');
+    const saved = fsMod.readFileSync(cfgPath, 'utf8');
+    fsMod.writeFileSync(cfgPath, JSON.stringify({ greenhouse: [{ token: 'acme', name: 'Acme' }], lever: [], ashby: [] }));
+    try {
+      const report = await runSearch();
+      assert.equal(report.kept, 3);
+      const byTitle = Object.fromEntries(db.listJobs({ status: 'all' }).map((j) => [j.title, j.area]));
+      assert.deepEqual(byTitle, { 'Senior QA Engineer (Remote)': 'remote', 'QA Engineer': 'texas', 'QA Analyst': 'us' });
+      assert.deepEqual(db.listJobs({ status: 'all' }).map((j) => j.area), ['remote', 'texas', 'us'], 'grouped order');
+    } finally {
+      fsMod.writeFileSync(cfgPath, saved);
+    }
+  } finally {
+    globalThis.fetch = realFetch;
+    db.closeDb();
   }
 });

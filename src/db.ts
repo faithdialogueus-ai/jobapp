@@ -37,6 +37,7 @@ export function openDb(file?: string): DatabaseSync {
       applied_at TEXT
     );
     CREATE INDEX IF NOT EXISTS jobs_dedupe ON jobs(dedupe_key);
+    UPDATE jobs SET area = 'texas' WHERE area = 'dfw';
     CREATE TABLE IF NOT EXISTS runs (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       started_at TEXT NOT NULL,
@@ -116,7 +117,7 @@ export function listJobs(q: JobQuery = {}): Job[] {
     where.push('status = ?');
     args.push(q.status);
   }
-  if (q.area === 'remote' || q.area === 'dfw') {
+  if (q.area === 'remote' || q.area === 'texas' || q.area === 'us') {
     where.push('area = ?');
     args.push(q.area);
   }
@@ -130,8 +131,9 @@ export function listJobs(q: JobQuery = {}): Job[] {
     args.push(like, like, like);
   }
   const sql = `SELECT * FROM jobs ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
-    ORDER BY COALESCE(ai_score, keyword_score) DESC, COALESCE(posted_at, first_seen_at) DESC LIMIT ?`;
-  args.push(q.limit ?? 500);
+    ORDER BY CASE area WHEN 'remote' THEN 0 WHEN 'texas' THEN 1 ELSE 2 END,
+      COALESCE(ai_score, keyword_score) DESC, COALESCE(posted_at, first_seen_at) DESC LIMIT ?`;
+  args.push(q.limit ?? 1500);
   return openDb().prepare(sql).all(...args) as unknown as Job[];
 }
 

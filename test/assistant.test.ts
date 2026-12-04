@@ -64,7 +64,7 @@ before(async () => {
 
   db = await import('../src/db.ts');
   const job = (id: string, page: string) => db.upsertJob({
-    id, source: 'greenhouse', company: 'Acme', title: 'Senior SDET', location: 'Plano, TX', area: 'dfw', workplace: 'hybrid',
+    id, source: 'greenhouse', company: 'Acme', title: 'Senior SDET', location: 'Plano, TX', area: 'texas', workplace: 'hybrid',
     url: `${base}/${page}`, apply_url: `${base}/${page}`, description: 'Playwright and TypeScript.', salary: null, posted_at: null,
     dedupe_key: id, keyword_score: 80,
   });

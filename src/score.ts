@@ -15,7 +15,7 @@ export function dedupeKey(company: string, title: string): string {
   return `${c}|${t}`;
 }
 
-const STRONG_TITLES = ['sdet', 'engineer in test', 'qa automation', 'test automation', 'automation engineer', 'quality engineer', 'automation qa', 'quality assurance automation'];
+const STRONG_TITLES = ['sdet', 'engineer in test', 'qa automation', 'test automation', 'automation engineer', 'quality engineer', 'automation qa', 'quality assurance automation', 'qa engineer', 'software test', 'software qa', 'sqa'];
 
 export function keywordScore(job: { title: string; description: string; area: Area }, skills: Record<string, number>): number {
   const title = normalizeText(job.title);
@@ -23,11 +23,10 @@ export function keywordScore(job: { title: string; description: string; area: Ar
   let score = STRONG_TITLES.some((p) => hasPhrase(title, p)) ? 35 : 20;
   if (/\b(senior|sr|lead|staff|principal|architect)\b/.test(title)) score += 10;
   if (/\b(junior|jr|associate|entry|graduate)\b/.test(title)) score -= 15;
-  if (/\bmanual\b/.test(title)) score -= 10;
   let skillPoints = 0;
   for (const [skill, weight] of Object.entries(skills)) if (hasPhrase(text, skill)) skillPoints += weight;
   score += Math.min(skillPoints, 45);
-  score += 5; // location already passed the filter (remote or DFW)
+  score += job.area === 'remote' ? 8 : job.area === 'texas' ? 6 : 0;
   if (/security clearance|ts\/sci|top secret/.test(text)) score -= 20;
   return Math.max(0, Math.min(100, Math.round(score)));
 }

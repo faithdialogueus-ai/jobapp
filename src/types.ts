@@ -1,6 +1,8 @@
 export type SourceName = 'greenhouse' | 'lever' | 'ashby' | 'adzuna' | 'jsearch';
 export type Workplace = 'remote' | 'hybrid' | 'onsite' | 'unknown';
-export type Area = 'remote' | 'dfw';
+/** Dashboard groups, in display order: remote (US), Texas, the rest of the US. */
+export type Area = 'remote' | 'texas' | 'us';
+export const AREAS: Area[] = ['remote', 'texas', 'us'];
 
 export const JOB_STATUSES = ['new', 'saved', 'applied', 'interview', 'offer', 'rejected', 'skipped'] as const;
 export type JobStatus = (typeof JOB_STATUSES)[number];
@@ -56,11 +58,11 @@ export interface Job {
 }
 
 export interface SearchConfig {
-  titles: { include: string[]; exclude: string[] };
-  locations: { dfwCities: string[]; allowRemote: boolean; allowHybrid: boolean; allowOnsite: boolean };
+  titles: { always: string[]; ifSoftware: string[]; exclude: string[]; softwareSignals: string[] };
+  locations: { groups: { remote: boolean; texas: boolean; otherUS: boolean }; texasCities: string[]; usCities: string[] };
   maxAgeDays: number;
   skills: Record<string, number>;
-  adzuna: { queries: string[]; where: string; distanceMiles: number; remoteQueries: string[]; maxDaysOld: number };
+  adzuna: { queries: string[]; maxDaysOld: number };
   jsearch: { queries: string[]; datePosted: string; minHoursBetweenRuns: number };
   ai: { scoreModel: string; draftModel: string; maxJobsScoredPerRun: number };
   dailyRunTime: string;

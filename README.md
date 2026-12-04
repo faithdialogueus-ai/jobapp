@@ -2,7 +2,7 @@
 
 A personal job-search app that runs on your own computer (Windows or Mac):
 
-1. **Collects jobs** every morning: SDET / QA automation roles in Dallas–Fort Worth or remote (US), from company job boards (Greenhouse, Lever, Ashby), Adzuna, and JSearch (Google for Jobs: LinkedIn, Indeed, Glassdoor and more).
+1. **Collects jobs** every morning: software QA and testing roles anywhere in the US — SDET, QA automation, QA engineer, manual QA, QA analyst, tester, SQA — from company job boards (Greenhouse, Lever, Ashby), Adzuna, and JSearch (Google for Jobs: LinkedIn, Indeed, Glassdoor and more). The dashboard groups them: **Remote (US)** first, then **Texas**, then **other US**.
 2. **Scores them** against your resume — by keywords, or with Claude if you add an API key.
 3. **Fills in applications** for you. "Fill application" opens the company's form in a separate browser window, fills it from your profile, uploads your resume and drafts answers to open questions. **It never clicks Submit.** You check the form and submit it yourself; the app notices and marks the job "applied".
 4. **Tracks** each job: new → saved → applied → interview → offer, with notes and follow-up dates.
@@ -62,7 +62,7 @@ The dashboard opens at <http://localhost:4300>. Leave the window running: it sea
    - **Claude API** (AI scores and draft answers; billed separately from a Claude subscription): <https://platform.claude.com>
 3. **Jobs** → **Search now**.
 
-Without keys the app only checks the company boards in `config/companies.json`, which rarely have Dallas or remote SDET roles.
+Without keys the app only checks the company boards in `config/companies.json`, which have few QA roles. JSearch returns 10 jobs per request and its free plan has a monthly request limit, so most of the volume comes from Adzuna (50 jobs per request).
 
 ## How the apply assistant behaves
 
@@ -95,7 +95,15 @@ Run the app on **one computer at a time** when sharing the database this way. To
 
 ## Changing the search
 
-Edit `config/search.json` (titles, excluded words, DFW cities, remote/hybrid/on-site, maximum job age, daily run time, AI models) and `config/companies.json` (company boards). Restart the app afterwards.
+Edit `config/search.json` and restart the app:
+
+- `titles.always` — titles that are always kept (SDET, QA automation, software tester…).
+- `titles.ifSoftware` — general titles (QA analyst, test engineer, tester, UAT…) kept only when the description shows software work, so call-center or factory QA stays out. `titles.exclude` wins over both.
+- `locations.groups` — turn Remote (US), Texas or Other US off.
+- `adzuna.queries`, `jsearch.queries` — what the job sites are asked for.
+- `maxAgeDays`, `dailyRunTime`, `skills` (keyword scoring), `ai` models.
+
+`config/companies.json` lists the company boards.
 
 `npm run check-companies` shows which company boards work.
 `npm run search` runs one search in the terminal and explains what was kept and dropped.
@@ -107,7 +115,7 @@ TypeScript on Node.js, no build step (`tsx`). SQLite via the built-in `node:sqli
 ```
 src/
   sources/        Greenhouse, Lever, Ashby, Adzuna, JSearch → one RawJob shape
-  filter.ts       title, location (DFW / remote US) and age filters
+  filter.ts       title, location (remote US / Texas / other US) and age filters
   score.ts        dedupe key, keyword score, Claude score
   search.ts       one search run + the report shown when nothing matches
   apply/

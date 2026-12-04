@@ -128,9 +128,16 @@ export async function startApply(jobId: string): Promise<StartResult> {
 
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60_000 });
   await settle(page);
+  // Redirect links (e.g. Adzuna) can land on a job board the assistant doesn't fill: hand it to the normal browser.
+  if (NO_AUTOFILL_HOSTS.test(hostOf(page.url()))) {
+    const landed = page.url();
+    await page.close().catch(() => {});
+    openInDefaultBrowser(landed);
+    return { ok: true, mode: 'external', message: `The link led to ${hostOf(landed)}, which the assistant doesn't fill. It opened in your normal browser; apply there yourself.` };
+  }
   let summary = await fillPage(page, jobId);
   // The form page didn't have a form (moved, or the company wraps it): try the posting page instead.
-  if (summary.fieldCount < 2 && job.url && job.url !== url && !NO_AUTOFILL_HOSTS.test(hostOf(job.url))) {
+  if (summary.fieldCount < 2 && job.url && job.url !== url && !NO_AUTOFILL_HOSTS.test(hostOf(job.url)) && !/(^|\.)google\./.test(hostOf(job.url))) {
     await page.goto(job.url, { waitUntil: 'domcontentloaded', timeout: 60_000 });
     await settle(page);
     summary = await fillPage(page, jobId);

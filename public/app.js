@@ -60,7 +60,20 @@ async function loadJobs() {
     $('#report').open = true;
     return;
   }
-  for (const job of jobs) list.append(renderJob(job));
+  // Grouped: remote (US) first, then Texas, then the rest of the US (the server already sorts them this way).
+  const GROUPS = [['remote', 'Remote (US)'], ['texas', 'Texas'], ['us', 'Other US']];
+  for (const [area, name] of GROUPS) {
+    const inGroup = jobs.filter((j) => j.area === area);
+    if (!inGroup.length) continue;
+    const box = document.createElement('details');
+    box.className = 'group';
+    box.open = true;
+    const head = document.createElement('summary');
+    head.append(Object.assign(document.createElement('span'), { textContent: name }), Object.assign(document.createElement('span'), { className: 'count', textContent: String(inGroup.length) }));
+    box.append(head);
+    for (const job of inGroup) box.append(renderJob(job));
+    list.append(box);
+  }
 }
 
 function renderJob(job) {
@@ -81,7 +94,7 @@ function renderJob(job) {
   const meta = $('.meta', node);
   const badge = document.createElement('span');
   badge.className = `badge ${job.area}`;
-  badge.textContent = job.area === 'dfw' ? `DFW · ${job.workplace}` : 'Remote';
+  badge.textContent = job.area === 'remote' ? 'Remote' : `${job.area === 'texas' ? 'Texas' : 'US'}${job.workplace !== 'unknown' ? ' · ' + job.workplace : ''}`;
   meta.append(badge, `${job.company} · ${job.location}${job.salary ? ' · ' + job.salary : ''} · ${ago(job.posted_at || job.first_seen_at)} · via ${job.source}`);
 
   const ai = $('.ai', node);
@@ -151,7 +164,7 @@ async function refreshRun() {
   if (last && off('jsearch')) {
     hint.replaceChildren(
       Object.assign(document.createElement('strong'), { textContent: 'Only company job boards were searched. ' }),
-      'They rarely have Dallas or remote SDET jobs. Add a JSearch key on the Settings page to also get jobs from LinkedIn, Indeed and Glassdoor' +
+      'They have few QA jobs. Add a JSearch key on the Settings page to also get jobs from LinkedIn, Indeed and Glassdoor' +
         (off('adzuna') ? ', and an Adzuna key for more job sites.' : '.'),
     );
     hint.classList.remove('hidden');
@@ -271,9 +284,11 @@ async function loadSettings() {
   showKeys(s.keys);
   const c = s.config;
   const rows = [
-    ['Job titles', c.titles.include.slice(0, 12).join(', ') + (c.titles.include.length > 12 ? '…' : '')],
-    ['DFW cities', c.locations.dfwCities.join(', ')],
-    ['Remote / hybrid / on-site', `${c.locations.allowRemote ? 'yes' : 'no'} / ${c.locations.allowHybrid ? 'yes' : 'no'} / ${c.locations.allowOnsite ? 'yes' : 'no'}`],
+    ['Titles (always)', c.titles.always.join(', ')],
+    ['Titles (when the job is software testing)', c.titles.ifSoftware.join(', ')],
+    ['Groups shown', [c.locations.groups.remote && 'Remote (US)', c.locations.groups.texas && 'Texas', c.locations.groups.otherUS && 'Other US'].filter(Boolean).join(', ')],
+    ['JSearch queries', c.jsearch.queries.join(' · ')],
+    ['Adzuna queries', c.adzuna.queries.join(' · ')],
     ['Maximum job age', `${c.maxAgeDays} days`],
     ['Daily search', c.dailyRunTime],
     ['Notify at score', `${c.notifyMinScore}+`],

@@ -130,9 +130,11 @@ async function doRun(opts: RunOptions): Promise<RunReport> {
   const now = new Date().toISOString();
 
   for (const r of raw) {
-    if (!titleMatches(r.title, cfg.titles)) continue;
+    if (!titleMatches(r.title, cfg.titles, r.description)) continue;
     report.titleMatched++;
-    const loc = classifyLocation(r, cfg.locations);
+    // "Senior QA Engineer (Remote)" listed at a Dallas address is still a remote job.
+    const remoteTitle = /\bremote\b/i.test(r.title) && !/non-?remote|not remote|hybrid/i.test(r.title);
+    const loc = classifyLocation({ ...r, workplaceHint: r.workplaceHint ?? (remoteTitle ? 'remote' : undefined) }, cfg.locations);
     if (!loc.ok || !loc.area) {
       report.droppedLocation++;
       const reason = loc.reason ?? 'location';
@@ -204,7 +206,7 @@ export function explainReport(r: RunReport): string[] {
   for (const s of r.sources) {
     lines.push(`${s.label}: ${s.state === 'ok' ? `${s.fetched} jobs` : s.state}${s.message ? ` — ${s.message}` : ''}`);
   }
-  lines.push(`${r.fetched} jobs checked → ${r.titleMatched} with an SDET/QA title → ${r.kept} in DFW or remote (US) and recent enough.`);
+  lines.push(`${r.fetched} jobs checked → ${r.titleMatched} with a software QA/test title → ${r.kept} in the US and recent enough.`);
   if (r.droppedLocation) {
     const reasons = Object.entries(r.locationReasons).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${v} ${k}`).join(', ');
     lines.push(`Dropped for location: ${reasons}.`);

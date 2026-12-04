@@ -1,10 +1,18 @@
 import { daysAgo, escapeRegex, hasPhrase, normalizeText } from './util.ts';
 import type { Area, RawJob, SearchConfig, Workplace } from './types.ts';
 
-export function titleMatches(title: string, cfg: SearchConfig['titles']): boolean {
+/**
+ * Software-testing titles are always kept. General QA/test titles ("QA Analyst", "Test Engineer", "Tester")
+ * are kept only when the description shows it's software work, so call-center or factory QA stays out.
+ */
+export function titleMatches(title: string, cfg: SearchConfig['titles'], description = ''): boolean {
   const t = normalizeText(title);
-  if (!cfg.include.some((p) => hasPhrase(t, normalizeText(p)))) return false;
-  return !cfg.exclude.some((p) => hasPhrase(t, normalizeText(p)));
+  if (cfg.exclude.some((p) => hasPhrase(t, normalizeText(p)))) return false;
+  if (cfg.always.some((p) => hasPhrase(t, normalizeText(p)))) return true;
+  if (!cfg.ifSoftware.some((p) => hasPhrase(t, normalizeText(p)))) return false;
+  const d = normalizeText(description);
+  const hits = cfg.softwareSignals.filter((w) => hasPhrase(d, normalizeText(w))).length;
+  return hits >= (d.length < 1000 ? 1 : 2);
 }
 
 const NON_US = [
@@ -57,32 +65,33 @@ function workplaceFromText(t: string, hint?: Workplace): Workplace {
   return hint ?? 'unknown';
 }
 
+const wordsRe = (list: string[]) => new RegExp(`(^|[^a-z])(${list.map((c) => escapeRegex(c.toLowerCase())).join('|')})($|[^a-z])`, 'i');
+const TEXAS_RE = /\btexas\b|,\s*tx\b|^tx$|\btx\s*\d{5}\b/i;
+
+/**
+ * Sorts a job into remote (US), Texas or other US. Jobs outside the US, or whose location can't be placed, are dropped.
+ */
 export function classifyLocation(job: Pick<RawJob, 'locations' | 'workplaceHint' | 'countryHint'>, cfg: SearchConfig['locations']): LocationVerdict {
   const parts = job.locations.map((l) => l.trim()).filter(Boolean);
   const display = parts.join(' · ') || (job.workplaceHint === 'remote' ? 'Remote' : '');
   const countryIsUS = job.countryHint ? US_COUNTRY_RE.test(job.countryHint.trim()) : undefined;
-  const dfwRe = new RegExp(`(^|[^a-z])(${cfg.dfwCities.map((c) => escapeRegex(c.toLowerCase())).join('|')}|dallas[- ]fort worth)($|[^a-z])`, 'i');
+  const texasCity = wordsRe(cfg.texasCities);
+  const usCity = wordsRe(cfg.usCities);
 
-  let dfw: Workplace | null = null;
   let remote = false;
   let assumedRemote = false;
-  let lastReason = parts.length ? 'not in DFW and not remote (US)' : 'no location given';
+  let texas: Workplace | null = null;
+  let us: Workplace | null = null;
+  let lastReason = parts.length ? "can't tell if it's in the US" : 'no location given';
 
   for (const raw of parts) {
     const p = raw.toLowerCase().replace(/\s+/g, ' ');
-    if (dfwRe.test(p)) {
-      dfw = workplaceFromText(p, job.workplaceHint);
-      continue;
-    }
     const isRemote = REMOTE_RE.test(p);
     const nonUS = NON_US_RE.test(p);
-    const us = US_RE.test(p);
+    const usMark = US_RE.test(p);
+    const inTexas = TEXAS_RE.test(p) || (texasCity.test(p) && !nonUS);
     if (isRemote) {
-      if (nonUS && !us) {
-        lastReason = 'remote, but outside the US';
-        continue;
-      }
-      if (!us && countryIsUS === false) {
+      if ((nonUS && !usMark && !inTexas) || (!usMark && !inTexas && countryIsUS === false)) {
         lastReason = 'remote, but outside the US';
         continue;
       }
@@ -94,25 +103,31 @@ export function classifyLocation(job: Pick<RawJob, 'locations' | 'workplaceHint'
       assumedRemote = true;
       continue;
     }
-    if (nonUS) lastReason = 'outside the US';
+    if (inTexas) {
+      texas = workplaceFromText(p, job.workplaceHint);
+      continue;
+    }
+    if (nonUS && !usMark) {
+      lastReason = 'outside the US';
+      continue;
+    }
+    if (usMark || usCity.test(p) || countryIsUS === true) {
+      us = workplaceFromText(p, job.workplaceHint);
+      continue;
+    }
   }
 
   // The source says remote even though the location text is a city (e.g. Lever "San Francisco" + workplaceType remote).
-  if (!remote && dfw === null && job.workplaceHint === 'remote') {
+  if (!remote && job.workplaceHint === 'remote') {
     const anyNonUS = parts.some((p) => NON_US_RE.test(p) && !US_RE.test(p));
     if (countryIsUS === true || (countryIsUS === undefined && !anyNonUS)) remote = true;
-    else lastReason = 'remote, but outside the US';
   }
 
-  if (dfw !== null) {
-    const allowed = dfw === 'remote' ? cfg.allowRemote : dfw === 'hybrid' ? cfg.allowHybrid : cfg.allowOnsite || dfw === 'unknown';
-    if (allowed) return { ok: true, area: 'dfw', workplace: dfw, display };
-    lastReason = `DFW ${dfw} roles are turned off`;
-  }
-  if (remote) {
-    if (!cfg.allowRemote) return { ok: false, workplace: 'remote', display, reason: 'remote roles are turned off' };
-    return { ok: true, area: 'remote', workplace: 'remote', display: display || 'Remote', assumedRemote };
-  }
+  const g = cfg.groups;
+  if (remote && g.remote) return { ok: true, area: 'remote', workplace: 'remote', display: display || 'Remote', assumedRemote };
+  if (texas !== null && g.texas) return { ok: true, area: 'texas', workplace: texas, display };
+  if (us !== null && g.otherUS) return { ok: true, area: 'us', workplace: us, display };
+  if (remote || texas !== null || us !== null) lastReason = 'that group is turned off in config/search.json';
   return { ok: false, workplace: workplaceFromText(parts.join(' '), job.workplaceHint), display, reason: lastReason };
 }
 

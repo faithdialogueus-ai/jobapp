@@ -17,34 +17,29 @@ interface AdzunaJob {
 }
 
 export async function fetchAdzuna(cfg: SearchConfig['adzuna'], appId: string, appKey: string): Promise<RawJob[]> {
-  const searches: { what: string; where?: string }[] = [
-    ...cfg.queries.map((what) => ({ what, where: cfg.where })),
-    ...cfg.remoteQueries.map((what) => ({ what })),
-  ];
   const out: RawJob[] = [];
-  for (const s of searches) {
+  for (const what of cfg.queries) {
     const params = new URLSearchParams({
       app_id: appId,
       app_key: appKey,
-      what: s.what,
+      what,
       results_per_page: '50',
       max_days_old: String(cfg.maxDaysOld),
       sort_by: 'date',
     });
-    if (s.where) {
-      params.set('where', s.where);
-      params.set('distance', String(Math.round(cfg.distanceMiles * 1.609)));
-    }
     const data = await fetchJson<{ results?: AdzunaJob[] }>(`https://api.adzuna.com/v1/api/jobs/us/search/1?${params}`);
     for (const j of data.results ?? []) {
       const text = htmlToText(j.description ?? '');
-      const remote = /\bremote\b|work from home/i.test(`${j.title} ${text}`);
+      const title = htmlToText(j.title ?? '');
+      const place = j.location?.display_name ?? '';
+      // Adzuna has no remote flag; trust only the title, the location or the opening lines.
+      const remote = /\bremote\b|work from home|\bwfh\b/i.test(`${title} ${place} ${text.slice(0, 300)}`) && !/not remote|no remote/i.test(text);
       out.push({
         source: 'adzuna',
         externalId: String(j.id),
         company: j.company?.display_name ?? 'Unknown company',
-        title: htmlToText(j.title ?? ''),
-        locations: [j.location?.display_name ?? '', ...(remote && !s.where ? ['Remote, US'] : [])].filter(Boolean),
+        title,
+        locations: [place, ...(remote ? ['Remote, US'] : [])].filter(Boolean),
         workplaceHint: remote ? 'remote' : undefined,
         countryHint: 'US',
         url: j.redirect_url,
@@ -79,8 +74,11 @@ interface JSearchJob {
   job_google_link?: string;
 }
 
-/** Sites where the app never fills forms for you (their terms forbid automation). */
-export const NO_AUTOFILL_HOSTS = /(^|\.)(linkedin\.com|indeed\.com|glassdoor\.com|ziprecruiter\.com|monster\.com|simplyhired\.com|dice\.com|careerbuilder\.com|talent\.com|jooble\.org|lensa\.com|jobgether\.com|builtin\.com|wellfound\.com)$/i;
+/**
+ * Job boards and aggregators. The app prefers the company's own page over these, and never fills forms on them:
+ * LinkedIn and Indeed forbid automation, and the rest mostly re-post jobs behind their own sign-up.
+ */
+export const NO_AUTOFILL_HOSTS = /(^|\.)(linkedin\.com|indeed\.com|glassdoor\.com|ziprecruiter\.com|monster\.com|simplyhired\.com|dice\.com|careerbuilder\.com|talent\.com|jooble\.org|lensa\.com|jobgether\.com|builtin\.com|wellfound\.com|jobleads\.com|jobright\.ai|recruit\.net|remoterocketship\.com|career\.io|ladders\.com|snagajob\.com|whatjobs\.com|joblist\.com|learn4good\.com|getwork\.com|adzuna\.com|bebee\.com|jobilize\.com|salary\.com|teal\.com|remotive\.com|weworkremotely\.com|flexjobs\.com|hiring\.cafe|careerjet\.com|jobsora\.com|tallo\.com|workingnomads\.com|himalayas\.app|wpcomstaging\.com)$/i;
 
 export function hostOf(url: string): string {
   try {
