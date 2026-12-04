@@ -146,6 +146,16 @@ async function refreshRun() {
   $('#runline').textContent = st.running
     ? 'Searching job sites… new jobs appear when it finishes.'
     : last ? `Last search ${new Date(last.finishedAt).toLocaleString()}: ${last.newJobs} new, ${last.kept} matching. Runs daily while the app is open.` : 'No search yet.';
+  const off = (name) => last?.sources?.some((x) => x.source === name && x.state === 'off');
+  const hint = $('#sourceHint');
+  if (last && off('jsearch')) {
+    hint.replaceChildren(
+      Object.assign(document.createElement('strong'), { textContent: 'Only company job boards were searched. ' }),
+      'They rarely have Dallas or remote SDET jobs. Add a JSearch key on the Settings page to also get jobs from LinkedIn, Indeed and Glassdoor' +
+        (off('adzuna') ? ', and an Adzuna key for more job sites.' : '.'),
+    );
+    hint.classList.remove('hidden');
+  } else hint.classList.add('hidden');
   if (last) {
     $('#report').classList.remove('hidden');
     const ul = $('#reportLines');

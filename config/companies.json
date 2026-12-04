@@ -1,46 +1,143 @@
 {
   "_note": "Company job boards to check directly. A token that doesn't exist is skipped and listed in the run report; run `npm run check-companies` to see which ones work.",
   "greenhouse": [
-    { "token": "sofi", "name": "SoFi", "note": "Frisco office" },
-    { "token": "toyotaconnected", "name": "Toyota Connected", "note": "Plano" },
-    { "token": "matchgroup", "name": "Match Group", "note": "Dallas HQ" },
-    { "token": "coinbase", "name": "Coinbase" },
-    { "token": "gitlab", "name": "GitLab" },
-    { "token": "stripe", "name": "Stripe" },
-    { "token": "robinhood", "name": "Robinhood" },
-    { "token": "dropbox", "name": "Dropbox" },
-    { "token": "reddit", "name": "Reddit" },
-    { "token": "pinterest", "name": "Pinterest" },
-    { "token": "discord", "name": "Discord" },
-    { "token": "figma", "name": "Figma" },
-    { "token": "cloudflare", "name": "Cloudflare" },
-    { "token": "datadog", "name": "Datadog" },
-    { "token": "mongodb", "name": "MongoDB" },
-    { "token": "okta", "name": "Okta" },
-    { "token": "twilio", "name": "Twilio" },
-    { "token": "samsara", "name": "Samsara" },
-    { "token": "affirm", "name": "Affirm" },
-    { "token": "instacart", "name": "Instacart" },
-    { "token": "lyft", "name": "Lyft" },
-    { "token": "asana", "name": "Asana" },
-    { "token": "gusto", "name": "Gusto" },
-    { "token": "elastic", "name": "Elastic" },
-    { "token": "toast", "name": "Toast" },
-    { "token": "grammarly", "name": "Grammarly" },
-    { "token": "nerdwallet", "name": "NerdWallet" },
-    { "token": "airbnb", "name": "Airbnb" }
+    {
+      "token": "sofi",
+      "name": "SoFi",
+      "note": "Frisco office"
+    },
+    {
+      "token": "toyotaconnected",
+      "name": "Toyota Connected",
+      "note": "Plano"
+    },
+    {
+      "token": "coinbase",
+      "name": "Coinbase"
+    },
+    {
+      "token": "gitlab",
+      "name": "GitLab"
+    },
+    {
+      "token": "stripe",
+      "name": "Stripe"
+    },
+    {
+      "token": "robinhood",
+      "name": "Robinhood"
+    },
+    {
+      "token": "dropbox",
+      "name": "Dropbox"
+    },
+    {
+      "token": "reddit",
+      "name": "Reddit"
+    },
+    {
+      "token": "pinterest",
+      "name": "Pinterest"
+    },
+    {
+      "token": "discord",
+      "name": "Discord"
+    },
+    {
+      "token": "figma",
+      "name": "Figma"
+    },
+    {
+      "token": "cloudflare",
+      "name": "Cloudflare"
+    },
+    {
+      "token": "datadog",
+      "name": "Datadog"
+    },
+    {
+      "token": "mongodb",
+      "name": "MongoDB"
+    },
+    {
+      "token": "okta",
+      "name": "Okta"
+    },
+    {
+      "token": "twilio",
+      "name": "Twilio"
+    },
+    {
+      "token": "samsara",
+      "name": "Samsara"
+    },
+    {
+      "token": "affirm",
+      "name": "Affirm"
+    },
+    {
+      "token": "instacart",
+      "name": "Instacart"
+    },
+    {
+      "token": "lyft",
+      "name": "Lyft"
+    },
+    {
+      "token": "asana",
+      "name": "Asana"
+    },
+    {
+      "token": "gusto",
+      "name": "Gusto"
+    },
+    {
+      "token": "elastic",
+      "name": "Elastic"
+    },
+    {
+      "token": "toast",
+      "name": "Toast"
+    },
+    {
+      "token": "airbnb",
+      "name": "Airbnb"
+    }
   ],
   "lever": [
-    { "token": "palantir", "name": "Palantir" },
-    { "token": "spotify", "name": "Spotify" },
-    { "token": "toyotaconnected", "name": "Toyota Connected", "note": "Plano" }
+    {
+      "token": "palantir",
+      "name": "Palantir"
+    },
+    {
+      "token": "spotify",
+      "name": "Spotify"
+    }
   ],
   "ashby": [
-    { "token": "ramp", "name": "Ramp" },
-    { "token": "notion", "name": "Notion" },
-    { "token": "openai", "name": "OpenAI" },
-    { "token": "linear", "name": "Linear" },
-    { "token": "vanta", "name": "Vanta" },
-    { "token": "posthog", "name": "PostHog" }
+    {
+      "token": "ramp",
+      "name": "Ramp"
+    },
+    {
+      "token": "notion",
+      "name": "Notion"
+    },
+    {
+      "token": "openai",
+      "name": "OpenAI"
+    },
+    {
+      "token": "linear",
+      "name": "Linear"
+    },
+    {
+      "token": "vanta",
+      "name": "Vanta"
+    },
+    {
+      "token": "posthog",
+      "name": "PostHog"
+    }
   ]
 }
