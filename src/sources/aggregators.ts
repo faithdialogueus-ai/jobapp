@@ -78,7 +78,28 @@ interface JSearchJob {
  * Job boards and aggregators. The app prefers the company's own page over these, and never fills forms on them:
  * LinkedIn and Indeed forbid automation, and the rest mostly re-post jobs behind their own sign-up.
  */
-export const NO_AUTOFILL_HOSTS = /(^|\.)(linkedin\.com|indeed\.com|glassdoor\.com|ziprecruiter\.com|monster\.com|simplyhired\.com|dice\.com|careerbuilder\.com|talent\.com|jooble\.org|lensa\.com|jobgether\.com|builtin\.com|wellfound\.com|jobleads\.com|jobright\.ai|recruit\.net|remoterocketship\.com|career\.io|ladders\.com|snagajob\.com|whatjobs\.com|joblist\.com|learn4good\.com|getwork\.com|adzuna\.com|bebee\.com|jobilize\.com|salary\.com|teal\.com|remotive\.com|weworkremotely\.com|flexjobs\.com|hiring\.cafe|careerjet\.com|jobsora\.com|tallo\.com|workingnomads\.com|himalayas\.app|wpcomstaging\.com)$/i;
+export const NO_AUTOFILL_HOSTS = /(^|\.)(linkedin\.com|indeed\.com|glassdoor\.com|ziprecruiter\.com|monster\.com|simplyhired\.com|dice\.com|careerbuilder\.com|talent\.com|jooble\.org|lensa\.com|jobgether\.com|builtin\.com|wellfound\.com|jobleads\.com|jobright\.ai|recruit\.net|remoterocketship\.com|career\.io|ladders\.com|snagajob\.com|whatjobs\.com|joblist\.com|learn4good\.com|getwork\.com|adzuna\.com|bebee\.com|jobilize\.com|salary\.com|teal\.com|remotive\.com|weworkremotely\.com|flexjobs\.com|hiring\.cafe|careerjet\.com|jobsora\.com|tallo\.com|workingnomads\.com|himalayas\.app|wpcomstaging\.com|notify\.careers|salutemyjob\.com|aidoos\.com|craigslist\.org|clearancejobs\.com|womenforhire\.com|simplify\.jobs|vaia\.com|fox8\.com|theladders\.com)$/i;
+
+/** Sites that only re-post scraped jobs; their listings are dropped. */
+export const SPAM_HOSTS = /(^|\.)(wpcomstaging\.com)$/i;
+
+/** Readable name for a job board, e.g. "www.ziprecruiter.com" → "ZipRecruiter". */
+const BOARD_NAMES: Record<string, string> = {
+  linkedin: 'LinkedIn', indeed: 'Indeed', ziprecruiter: 'ZipRecruiter', glassdoor: 'Glassdoor', jobleads: 'JobLeads',
+  dice: 'Dice', monster: 'Monster', simplyhired: 'SimplyHired', lensa: 'Lensa', jooble: 'Jooble', talent: 'Talent.com',
+  jobright: 'Jobright', theladders: 'Ladders', careerbuilder: 'CareerBuilder', recruit: 'Recruit.net', jobilize: 'Jobilize',
+};
+export function boardName(host: string): string {
+  const base = host.replace(/^www\./, '');
+  return BOARD_NAMES[base.split('.')[0]] ?? base;
+}
+
+/** Whether the assistant fills this link itself (company application pages), or it opens in the normal browser. */
+export function applyInfo(url: string): { host: string; fillable: boolean; board: string | null } {
+  const host = hostOf(url);
+  const fillable = Boolean(host) && !NO_AUTOFILL_HOSTS.test(host) && !/(^|\.)google\./.test(host);
+  return { host, fillable, board: fillable ? null : boardName(host || 'the job board') };
+}
 
 export function hostOf(url: string): string {
   try {

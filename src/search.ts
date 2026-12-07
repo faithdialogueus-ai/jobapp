@@ -1,6 +1,6 @@
 import { loadCompanies, loadSearchConfig } from './config.ts';
 import { fetchAshby, fetchGreenhouse, fetchLever } from './sources/boards.ts';
-import { fetchAdzuna, fetchJSearch } from './sources/aggregators.ts';
+import { SPAM_HOSTS, fetchAdzuna, fetchJSearch, hostOf } from './sources/aggregators.ts';
 import { classifyLocation, titleMatches, tooOld } from './filter.ts';
 import { aiScore, dedupeKey, keywordScore } from './score.ts';
 import { getMeta, jobsNeedingAiScore, listJobs, saveRun, setAiScore, setMeta, upsertJob } from './db.ts';
@@ -130,6 +130,7 @@ async function doRun(opts: RunOptions): Promise<RunReport> {
   const now = new Date().toISOString();
 
   for (const r of raw) {
+    if (SPAM_HOSTS.test(hostOf(r.applyUrl || r.url))) continue;
     if (!titleMatches(r.title, cfg.titles, r.description)) continue;
     report.titleMatched++;
     // "Senior QA Engineer (Remote)" listed at a Dallas address is still a remote job.

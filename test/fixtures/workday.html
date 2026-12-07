@@ -1,0 +1,45 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>My Information - Workday test form</title>
+<style>.pop { border: 1px solid #ccc; } .pop[hidden] { display: none; }</style></head>
+<body>
+<div data-automation-id="applyFlowMyInfoPage">
+  <h2>My Information</h2>
+  <div data-automation-id="formField-sourcePrompt">
+    <label for="input-1">How Did You Hear About Us?<abbr title="required">*</abbr></label>
+    <button id="input-1" type="button" aria-haspopup="listbox" aria-required="true">Select One</button>
+    <ul role="listbox" class="pop" hidden><li role="option">LinkedIn</li><li role="option">Company Website</li><li role="option">Employee Referral</li></ul>
+  </div>
+  <div data-automation-id="formField-country">
+    <label for="input-2">Country<abbr title="required">*</abbr></label>
+    <button id="input-2" type="button" aria-haspopup="listbox" aria-required="true">Select One</button>
+    <ul role="listbox" class="pop" hidden><li role="option">Canada</li><li role="option">United States of America</li></ul>
+  </div>
+  <div data-automation-id="formField-legalNameSection_firstName">
+    <label for="input-3">Given Name(s)<abbr title="required">*</abbr></label><input id="input-3" type="text" aria-required="true">
+  </div>
+  <div data-automation-id="formField-legalNameSection_lastName">
+    <label for="input-4">Family Name<abbr title="required">*</abbr></label><input id="input-4" type="text" aria-required="true">
+  </div>
+  <div data-automation-id="formField-email"><label for="input-5">Email Address</label><input id="input-5" type="text"></div>
+  <div data-automation-id="formField-phoneType">
+    <label for="input-6">Phone Device Type<abbr title="required">*</abbr></label>
+    <button id="input-6" type="button" aria-haspopup="listbox" aria-required="true">Select One</button>
+    <ul role="listbox" class="pop" hidden><li role="option">Home</li><li role="option">Mobile</li></ul>
+  </div>
+  <div data-automation-id="formField-phoneNumber"><label for="input-7">Phone Number<abbr title="required">*</abbr></label><input id="input-7" type="text"></div>
+  <fieldset data-automation-id="formField-previousWorker">
+    <legend>Have you previously worked for iRhythm?<abbr title="required">*</abbr></legend>
+    <label><input type="radio" name="prev" value="yes">Yes</label><label><input type="radio" name="prev" value="no">No</label>
+  </fieldset>
+  <button type="button" data-automation-id="bottom-navigation-next-button" onclick="window.__next = true">Save and Continue</button>
+</div>
+<script>
+  for (const btn of document.querySelectorAll('button[aria-haspopup="listbox"]')) {
+    const list = btn.nextElementSibling;
+    btn.addEventListener('click', () => { list.hidden = !list.hidden; });
+    for (const o of list.querySelectorAll('[role=option]')) {
+      o.addEventListener('click', () => { btn.textContent = o.textContent; list.hidden = true; });
+    }
+  }
+</script>
+</body></html>

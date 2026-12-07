@@ -183,3 +183,13 @@ test('search: "(Remote)" in the title puts a job in the remote group', async () 
     db.closeDb();
   }
 });
+
+test('apply links: company pages are filled, job boards open in the normal browser', async () => {
+  const { applyInfo } = await import('../src/sources/aggregators.ts');
+  assert.equal(applyInfo('https://boards.greenhouse.io/acme/jobs/1').fillable, true);
+  assert.equal(applyInfo('https://irhythmtech.wd5.myworkdayjobs.com/en-US/iRhythm/job/x').fillable, true);
+  assert.equal(applyInfo('https://careers-inc.nttdata.com/job/123').fillable, true);
+  assert.deepEqual(applyInfo('https://www.ziprecruiter.com/c/x'), { host: 'www.ziprecruiter.com', fillable: false, board: 'ZipRecruiter' });
+  assert.equal(applyInfo('https://www.jobleads.com/us/job/x').board, 'JobLeads');
+  assert.equal(applyInfo('https://www.linkedin.com/jobs/view/1').board, 'LinkedIn');
+});

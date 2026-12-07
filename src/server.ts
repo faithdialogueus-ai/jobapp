@@ -8,6 +8,13 @@ import { loadProfile, missingForApply, saveProfile, saveResumeFile } from './pro
 import { KEY_NAMES, hasKey, saveKeys, type KeyName } from './envfile.ts';
 import { loadSearchConfig } from './config.ts';
 import { applyStatus, startApply } from './apply/assistant.ts';
+import { applyInfo } from './sources/aggregators.ts';
+import type { Job } from './types.ts';
+
+const withApply = (j: Job) => {
+  const a = applyInfo(j.apply_url || j.url);
+  return { ...j, apply_host: a.host, fillable: a.fillable, board: a.board };
+};
 import { dataDir } from './paths.ts';
 
 const STATIC: Record<string, string> = {
@@ -83,16 +90,16 @@ export function startServer(port: number): Promise<http.Server> {
           slim: url.searchParams.get('slim') === '1',
           limit: Math.min(Number(url.searchParams.get('limit') ?? 1500) || 1500, 5000),
         });
-        return send(res, 200, { jobs, counts: counts() });
+        return send(res, 200, { jobs: jobs.map(withApply), counts: counts() });
       }
       if (jobMatch && req.method === 'GET' && !jobMatch[2]) {
         const job = getJob(decodeURIComponent(jobMatch[1]));
-        return job ? send(res, 200, { job }) : send(res, 404, { error: 'Job not found' });
+        return job ? send(res, 200, { job: withApply(job) }) : send(res, 404, { error: 'Job not found' });
       }
       if (jobMatch && req.method === 'PATCH' && !jobMatch[2]) {
-        const body = await readJson<{ status?: string; notes?: string; follow_up?: string | null }>(req);
+        const body = await readJson<{ status?: string; notes?: string; follow_up?: string | null; apply_url?: string }>(req);
         const job = updateJob(decodeURIComponent(jobMatch[1]), body);
-        return job ? send(res, 200, { job }) : send(res, 404, { error: 'Job not found' });
+        return job ? send(res, 200, { job: withApply(job) }) : send(res, 404, { error: 'Job not found' });
       }
       if (jobMatch && req.method === 'POST' && jobMatch[2]) {
         const id = decodeURIComponent(jobMatch[1]);
@@ -137,7 +144,7 @@ export function startServer(port: number): Promise<http.Server> {
       }
       return send(res, 404, { error: 'Not found' });
     } catch (e) {
-      const status = e instanceof BadRequest || /must be|larger than|unknown status/.test((e as Error).message) ? 400 : 500;
+      const status = e instanceof BadRequest || /must be|must start|larger than|unknown status/.test((e as Error).message) ? 400 : 500;
       if (status === 500) console.error(e);
       send(res, status, { error: (e as Error).message });
     }

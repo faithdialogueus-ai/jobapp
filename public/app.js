@@ -92,7 +92,6 @@ const level = (s) => (s >= 80 ? 'good' : s >= 60 ? 'mid' : 'low');
 const levelText = (s) => (s >= 80 ? 'Strong match' : s >= 60 ? 'Good match' : 'Partial match');
 const LANE_NAME = { remote: 'Remote (US)', texas: 'Texas', us: 'Other US' };
 const WORK_NAME = { remote: 'Remote', hybrid: 'Hybrid', onsite: 'On-site', unknown: '' };
-const BOARD_HOSTS = /(linkedin|indeed|glassdoor|ziprecruiter|monster|simplyhired|dice|careerbuilder|lensa|jobleads|jobright|recruit\.net|remoterocketship|career\.io|ladders|snagajob|talent\.com|jooble)\./i;
 const today = () => new Date().toISOString().slice(0, 10);
 const safeList = (s) => { try { return JSON.parse(s || '[]'); } catch { return []; } };
 
@@ -117,7 +116,7 @@ const state = {
   view: 'jobs',
   jobs: [],
   lane: 'all',
-  pills: { fresh: false, strong: false },
+  pills: { fresh: false, strong: false, fill: false },
   selected: null,
   details: new Map(),
   shown: { remote: 150, texas: 150, us: 150 },
@@ -208,6 +207,7 @@ function filtered() {
     if (work && j.workplace !== work) return false;
     if (state.pills.fresh && now - Date.parse(j.first_seen_at) > DAY) return false;
     if (state.pills.strong && score(j) < 80) return false;
+    if (state.pills.fill && !j.fillable) return false;
     if (q && !`${j.title} ${j.company} ${j.location}`.toLowerCase().includes(q)) return false;
     return true;
   });
@@ -225,14 +225,16 @@ function renderQuick() {
   const fresh = state.jobs.filter((j) => now - Date.parse(j.first_seen_at) <= DAY && (j.status === 'new' || j.status === 'saved')).length;
   const strong = state.jobs.filter((j) => score(j) >= 80 && (j.status === 'new' || j.status === 'saved')).length;
   const saved = state.jobs.filter((j) => j.status === 'saved').length;
+  const fillable = state.jobs.filter((j) => j.fillable && (j.status === 'new' || j.status === 'saved')).length;
   const due = state.jobs.filter((j) => j.follow_up && j.follow_up <= today() && ['applied', 'interview', 'saved'].includes(j.status)).length;
   const box = $('#quick');
-  box.replaceChildren(
+  box.replaceChildren(...[
     h('button', { class: `pill${state.pills.fresh ? ' on' : ''}`, onclick: () => { state.pills.fresh = !state.pills.fresh; renderJobs(); } }, h('b', {}, fresh), ' new today'),
     h('button', { class: `pill${state.pills.strong ? ' on' : ''}`, onclick: () => { state.pills.strong = !state.pills.strong; renderJobs(); } }, h('b', {}, strong), ' strong matches'),
+    h('button', { class: `pill${state.pills.fill ? ' on' : ''}`, title: 'Jobs whose application form the assistant can fill', onclick: () => { state.pills.fill = !state.pills.fill; renderJobs(); } }, icon('bolt'), h('b', {}, fillable), ' auto-fill'),
     h('button', { class: `pill${F.status.value === 'saved' ? ' on' : ''}`, onclick: () => { F.status.value = F.status.value === 'saved' ? 'review' : 'saved'; renderJobs(); } }, icon('star'), h('b', {}, saved), ' saved'),
     due ? h('button', { class: 'pill', onclick: () => show('pipeline') }, icon('calendar'), h('b', {}, due), ` follow-up${due > 1 ? 's' : ''} due`) : null,
-  );
+  ].filter(Boolean));
 }
 
 function renderBanners() {
@@ -298,7 +300,7 @@ function renderJobs() {
 
 function emptyState() {
   const anyJobs = state.jobs.length > 0;
-  const filtersOn = F.q.value || Number(F.posted.value) || Number(F.score.value) || F.work.value || state.pills.fresh || state.pills.strong || state.lane !== 'all';
+  const filtersOn = F.q.value || Number(F.posted.value) || Number(F.score.value) || F.work.value || state.pills.fresh || state.pills.strong || state.pills.fill || state.lane !== 'all';
   if (anyJobs && filtersOn) {
     return h('div', { class: 'empty' }, h('h3', {}, 'No jobs match these filters'),
       h('p', {}, 'Try another lane, a wider time range or a lower match score.'),
@@ -315,7 +317,7 @@ function clearFilters() {
   F.score.value = '0';
   F.work.value = '';
   F.status.value = 'review';
-  state.pills = { fresh: false, strong: false };
+  state.pills = { fresh: false, strong: false, fill: false };
   state.lane = 'all';
   $$('.lane').forEach((x) => x.classList.toggle('active', x.dataset.lane === 'all'));
   renderJobs();
@@ -338,6 +340,7 @@ function renderRow(j) {
         h('span', {}, icon(j.area === 'remote' ? 'globe' : 'pin'), j.area === 'remote' ? 'Remote' : shortLoc(j.location)),
         j.salary ? h('span', {}, icon('dollar'), j.salary.replace(/^\$/, '')) : null,
         h('span', {}, icon('clock'), ago(when(j))),
+        j.fillable ? h('span', { class: 'tag fill', title: 'The assistant can fill this application' }, icon('bolt'), 'Auto-fill') : h('span', { title: 'Applies on a job board' }, icon('external'), j.board || 'Job board'),
         fresh ? h('span', { class: 'tag new' }, 'New') : null,
         j.status === 'saved' ? h('span', { class: 'tag saved' }, 'Saved') : null,
         ['applied', 'interview', 'offer'].includes(j.status) ? h('span', { class: 'tag applied' }, j.status[0].toUpperCase() + j.status.slice(1)) : null,
@@ -425,8 +428,9 @@ function renderDetail(j) {
     return;
   }
   const s = score(j);
-  const board = BOARD_HOSTS.test(j.apply_url || j.url);
-  const applyBtn = h('button', { class: 'btn btn-primary btn-big', onclick: (e) => applyTo(j, e.currentTarget) }, icon('bolt'), h('span', {}, 'Fill application'));
+  const applyBtn = j.fillable
+    ? h('button', { class: 'btn btn-primary btn-big', onclick: (e) => applyTo(j, e.currentTarget) }, icon('bolt'), h('span', {}, 'Fill application'))
+    : h('a', { class: 'btn btn-primary btn-big', href: j.apply_url || j.url, target: '_blank', rel: 'noopener' }, icon('external'), h('span', {}, `Apply on ${j.board || 'the job board'}`));
 
   const head = h('header', { class: `d-head ${j.area}` },
     h('button', { class: 'icon-btn d-close', 'aria-label': 'Close', onclick: () => { box.classList.remove('open'); } }, icon('x')),
@@ -440,10 +444,30 @@ function renderDetail(j) {
       h('span', {}, icon('clock'), `Posted ${ago(when(j))}`)),
     h('div', { class: 'd-actions' },
       applyBtn,
-      h('a', { class: 'btn', href: j.url, target: '_blank', rel: 'noopener' }, icon('external'), 'Open posting'),
+      j.url !== j.apply_url ? h('a', { class: 'btn', href: j.url, target: '_blank', rel: 'noopener' }, icon('external'), 'Open posting') : null,
       h('button', { class: `icon-btn${j.status === 'saved' ? ' on' : ''}`, title: 'Save (s)', 'aria-label': 'Save', onclick: () => toggleSave(j) }, icon(j.status === 'saved' ? 'starOn' : 'star')),
       h('button', { class: 'icon-btn', title: 'Skip (x)', 'aria-label': 'Skip', onclick: () => skip(j) }, icon(j.status === 'skipped' ? 'back' : 'x'))),
-    board ? h('p', { class: 'hint-text', style: 'margin:10px 0 0' }, 'This link goes to a job board. It opens in your normal browser, where you apply yourself.') : null);
+    null);
+
+  // Job-board link: help get to the company's own form, which the assistant can fill.
+  const linkInput = h('input', { type: 'url', placeholder: 'Paste the company\'s application link here', 'aria-label': 'Company application link' });
+  const companyForm = j.fillable ? null : h('section', { class: 'd-section board-help' },
+    h('h3', {}, 'Let the assistant fill it'),
+    h('p', { class: 'hint-text' }, `${j.board || 'This job board'} doesn't allow automatic filling. Most companies post the same job on their own careers page, and the assistant can fill that one.`),
+    h('div', { class: 'board-steps' },
+      h('a', { class: 'btn', target: '_blank', rel: 'noopener', href: `https://www.google.com/search?q=${encodeURIComponent(`${j.company} ${j.title} careers apply`)}` }, icon('search'), 'Find it on the company site'),
+      h('form', { class: 'link-form', onsubmit: async (e) => {
+        e.preventDefault();
+        try {
+          const { job: updated } = await api(`/api/jobs/${encodeURIComponent(j.id)}`, { method: 'PATCH', json: { apply_url: linkInput.value } });
+          Object.assign(j, { apply_url: updated.apply_url, fillable: updated.fillable, board: updated.board, apply_host: updated.apply_host });
+          toast(updated.fillable ? 'Link saved. Fill application is ready.' : `Saved, but ${updated.board} is a job board too. Look for the company's own careers page.`, !updated.fillable);
+          renderJobs();
+          renderDetail(j);
+        } catch (err) {
+          toast(err.message, true);
+        }
+      } }, linkInput, h('button', { class: 'btn', type: 'submit' }, 'Use this link'))));
 
   const matches = safeList(j.ai_matches);
   const gaps = safeList(j.ai_gaps);
@@ -477,7 +501,7 @@ function renderDetail(j) {
   const about = h('section', { class: 'd-section' }, h('h3', {}, 'About the job'), desc, descText && descText.length > 900 ? more : null);
   if (descText && descText.length <= 900) desc.classList.remove('clamped');
 
-  box.append(head, match, track, about);
+  box.append(head, ...(companyForm ? [companyForm] : []), match, track, about);
 }
 
 /* ---------------- pipeline ---------------- */
@@ -604,7 +628,7 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === 'k' || e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
   else if (e.key === 's' && job) toggleSave(job);
   else if (e.key === 'x' && job) skip(job);
-  else if (e.key === 'a' && job) applyTo(job, $('#detail .btn-primary'));
+  else if (e.key === 'a' && job) { if (job.fillable) applyTo(job, $('#detail .btn-primary')); else window.open(job.apply_url || job.url, '_blank', 'noopener'); }
   else if (e.key === 'o' && job) window.open(job.url, '_blank', 'noopener');
 });
 

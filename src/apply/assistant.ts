@@ -148,7 +148,7 @@ export async function startApply(jobId: string): Promise<StartResult> {
 }
 
 export function describe(s: FillSummary): string {
-  if (!s.fieldCount) return 'No application form found on that page. In the assistant window, click the site\'s Apply button, then "Fill this page".';
+  if (!s.fieldCount) return 'That page shows the job, not the form yet. In the assistant window, click the site\'s Apply button (on Workday: Apply, then Apply Manually, and sign in), then press "Fill this page" in the panel.';
   return `Filled ${s.filled.length} fields from your profile, wrote ${s.ai.length} AI drafts, and left ${s.needs.length} for you. Check everything in the assistant window, then click Submit yourself.`;
 }
 
@@ -236,6 +236,25 @@ async function focusField(page: Page, key: string): Promise<void> {
 
 async function fillText(frame: Frame, f: FormField, value: string, place = false): Promise<'ok' | string> {
   const l = loc(frame, f.key);
+  if (f.kind === 'dropdown') {
+    // Button that opens a list: open it and click the matching choice.
+    await l.click({ timeout: 5000 });
+    const choices = frame.locator('[role="option"]:visible');
+    try {
+      await choices.first().waitFor({ state: 'visible', timeout: 3000 });
+    } catch {
+      await l.press('Escape').catch(() => {});
+      return 'no choices appeared — pick it yourself';
+    }
+    const texts = (await choices.allInnerTexts()).map((t) => t.trim());
+    const i = place ? pickPlace(texts, value) : pickOption(texts, value);
+    if (i < 0) {
+      await l.press('Escape').catch(() => {});
+      return `no choice matches "${value}" — pick it yourself`;
+    }
+    await choices.nth(i).click({ timeout: 3000 });
+    return 'ok';
+  }
   if (f.kind !== 'combobox') {
     await l.fill(value, { timeout: 5000 });
     await l.dispatchEvent('blur').catch(() => {});

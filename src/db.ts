@@ -146,7 +146,7 @@ export function getJob(id: string): Job | undefined {
   return openDb().prepare('SELECT * FROM jobs WHERE id = ?').get(id) as unknown as Job | undefined;
 }
 
-export function updateJob(id: string, patch: { status?: string; notes?: string; follow_up?: string | null }): Job | undefined {
+export function updateJob(id: string, patch: { status?: string; notes?: string; follow_up?: string | null; apply_url?: string }): Job | undefined {
   const job = getJob(id);
   if (!job) return undefined;
   const d = openDb();
@@ -157,6 +157,11 @@ export function updateJob(id: string, patch: { status?: string; notes?: string; 
   }
   if (patch.notes !== undefined) d.prepare('UPDATE jobs SET notes=? WHERE id=?').run(patch.notes.slice(0, 5000), id);
   if (patch.follow_up !== undefined) d.prepare('UPDATE jobs SET follow_up=? WHERE id=?').run(patch.follow_up || null, id);
+  if (patch.apply_url !== undefined) {
+    const u = patch.apply_url.trim();
+    if (!/^https?:\/\/[^\s]+$/i.test(u)) throw new Error('The application link must start with http:// or https://');
+    d.prepare('UPDATE jobs SET apply_url=? WHERE id=?').run(u.slice(0, 2000), id);
+  }
   return getJob(id);
 }
 

@@ -3,7 +3,7 @@ import { DECLINE, type Profile } from '../profile.ts';
 
 export type FieldKind =
   | 'text' | 'email' | 'tel' | 'url' | 'number' | 'date' | 'textarea'
-  | 'select' | 'combobox' | 'radio' | 'buttons' | 'checkbox' | 'checkboxes' | 'file';
+  | 'select' | 'combobox' | 'dropdown' | 'radio' | 'buttons' | 'checkbox' | 'checkboxes' | 'file';
 
 export interface FieldOption {
   key?: string;

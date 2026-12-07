@@ -181,8 +181,21 @@
     fields.push({ ...base, kind, value: el.value || '', maxLength: el.maxLength > 0 ? el.maxLength : undefined });
   }
 
+  // Dropdowns built from a button and a pop-up list (Workday and others).
+  for (const b of document.querySelectorAll('button[aria-haspopup="listbox"],[role=button][aria-haspopup="listbox"]')) {
+    if (!isShown(b) || b.disabled) continue;
+    const raw = labelFor(b);
+    const shownText = textOf(b);
+    fields.push({
+      key: keyFor(b), kind: 'dropdown', label: cleanLabel(raw), name: b.getAttribute('name') || '', id: b.id || '',
+      required: b.getAttribute('aria-required') === 'true' || looksRequired(raw),
+      value: /^(select|choose|--|please)/i.test(shownText) ? '' : shownText,
+    });
+  }
+
   // Yes/No answered with buttons, and custom role="radio" widgets (Ashby and others).
-  const clickable = Array.from(document.querySelectorAll('button,[role=radio]')).filter((b) => isShown(b) && !b.closest('form[role=search]'));
+  const clickable = Array.from(document.querySelectorAll('button,[role=radio]'))
+    .filter((b) => isShown(b) && !b.closest('form[role=search]') && b.getAttribute('aria-haspopup') !== 'listbox');
   const groups = new Map();
   for (const b of clickable) {
     const isRadio = (b.getAttribute('role') || '').toLowerCase() === 'radio';

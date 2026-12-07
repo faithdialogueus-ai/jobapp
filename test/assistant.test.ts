@@ -57,7 +57,7 @@ before(async () => {
   profile.saveProfile({
     firstName: 'Alex', lastName: 'Tester', email: 'alex@example.com', phone: '214-555-0100', location: 'Plano, TX',
     city: 'Plano', state: 'TX', linkedin: 'https://www.linkedin.com/in/alex-tester', github: 'https://github.com/alex-tester',
-    currentCompany: 'Example Corp', yearsExperience: '9', workAuthorized: 'Yes', needsSponsorship: 'No',
+    country: 'United States', currentCompany: 'Example Corp', yearsExperience: '9', workAuthorized: 'Yes', needsSponsorship: 'No',
     salaryExpectation: '$140,000', openToHybrid: 'Yes', resumeText: 'Senior SDET. Playwright, TypeScript, Java.',
   });
   profile.saveResumeFile('Alex Tester Resume.pdf', Buffer.from('%PDF-1.4\n% test resume\n'));
@@ -72,6 +72,7 @@ before(async () => {
   job('t:lever', 'lever.html');
   job('t:ashby', 'ashby.html');
   job('t:embed', 'embedded.html');
+  job('t:workday', 'workday.html');
   A = await import('../src/apply/assistant.ts');
 });
 
@@ -189,4 +190,21 @@ test('Missing profile details stop the assistant with a clear message', { skip }
   assert.equal(r2.ok, false);
   assert.match(r2.message, /phone/);
   profile.saveProfile({ phone: saved.phone });
+});
+
+test('Workday-style page: button dropdowns, given/family name, never presses Save and Continue', { skip }, async () => {
+  const r = await A.startApply('t:workday');
+  assert.equal(r.ok, true, r.message);
+  const page = A.pageFor('t:workday')!;
+  assert.equal(await page.textContent('#input-1'), 'Company Website', 'how did you hear');
+  assert.equal(await page.textContent('#input-2'), 'United States of America', 'country');
+  assert.equal(await page.inputValue('#input-3'), 'Alex');
+  assert.equal(await page.inputValue('#input-4'), 'Tester');
+  assert.equal(await page.inputValue('#input-5'), 'alex@example.com');
+  assert.equal(await page.inputValue('#input-7'), '214-555-0100');
+  assert.equal(await page.textContent('#input-6'), 'Select One', 'phone type is not in the profile, so it is left for the user');
+  assert.ok(r.summary!.needs.some((n) => /phone device type/i.test(n.label)));
+  assert.ok(r.summary!.needs.some((n) => /previously worked/i.test(n.label)), 'only the user knows this');
+  assert.ok(!(await page.evaluate('window.__next')), 'never moves to the next step');
+  await page.close();
 });

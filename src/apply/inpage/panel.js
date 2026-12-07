@@ -95,7 +95,7 @@
       body.append(el('div', { class: 'ok' }, '✓ Looks submitted. Marked as "applied" in your dashboard.'));
     } else {
       if (!state.fieldCount) {
-        body.append(el('div', { class: 'warn' }, 'No application form on this page yet. If there is an "Apply" button, click it, then press the button below.'));
+        body.append(el('div', { class: 'warn' }, 'This page shows the job, not the form yet. Click the site\'s Apply button (on Workday: Apply, then Apply Manually, and sign in if asked). When the form is on screen, press the button below.'));
       } else {
         body.append(el('div', {},
           el('span', { class: 'dot g' }), `${state.filled.length} filled from your profile`, el('br'),
