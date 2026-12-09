@@ -45,6 +45,8 @@ If the repository is private, `git clone` asks you to sign in to GitHub the firs
 
 ## Every day
 
+Double-click **Start Job Search (Windows).bat** or **Start Job Search (Mac).command** in the app folder. Or, in a terminal in the app folder:
+
 ```
 npm start
 ```
